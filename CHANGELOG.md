@@ -10,6 +10,16 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Changed
 
+### Fixed
+
+### Removed
+
+## [1.10.0] - 2026-12-10
+
+### Added
+
+### Changed
+
 - A rotating chore's row labels its turn as next ("today · next Recycling"), so it no longer reads as the turn done last, and the count of items the turn leaves out names the turn after it as "Then".
 
 ### Fixed
