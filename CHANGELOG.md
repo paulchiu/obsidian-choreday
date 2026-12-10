@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Fixed
 
+- A set-day chore ticked on or just after one of its days that fell on a holiday now counts that tick for the day on holiday, not for a later one, so it falls due on its first day back and is due again the next week once ticked.
+- A second early tick before a set-day chore's next day no longer counts for the day after that.
+
 ### Removed
 
 ## [1.9.1] - 2026-11-22
