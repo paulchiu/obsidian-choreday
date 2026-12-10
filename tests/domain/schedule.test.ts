@@ -140,6 +140,28 @@ describe('derive on holiday', () => {
     ])
   })
 
+  describe('with a Thursday on holiday in each of two holidays a week apart', () => {
+    const twoAway = [
+      { start: d('2026-11-23'), end: d('2026-11-26') },
+      { start: d('2026-12-01'), end: d('2026-12-04') },
+    ]
+    /** Done each Thursday, then on the Friday after the first holiday. */
+    const bins = chore({
+      every: { n: 1, unit: 'w' },
+      schedule: { anchor: 'calendar', days: [4] },
+      done: [d('2026-11-27'), d('2026-11-19'), d('2026-11-12')],
+    })
+
+    it('is due on the first Thursday back when ticked the day after the first', () => {
+      expect(toIso(derive(bins, d('2026-12-10'), true, twoAway).due)).toBe('2026-12-10')
+    })
+
+    it('is due the next Thursday once ticked on the first Thursday back', () => {
+      const ticked = markDone(bins, d('2026-12-10'), 12)
+      expect(toIso(derive(ticked, d('2026-12-10'), true, twoAway).due)).toBe('2026-12-17')
+    })
+  })
+
   it('counts only the holiday days left after a tick made while away', () => {
     const c = chore({ done: [d('2026-10-29')] })
     expect(toIso(derive(c, TODAY, true, away).due)).toBe('2026-12-03')
