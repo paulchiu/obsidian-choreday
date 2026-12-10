@@ -189,10 +189,10 @@ describe('a rotating chore', () => {
   const rotating = (rotation: Partial<NonNullable<Chore['rotation']>>): Chore =>
     chore({ rotation: { items, ...rotation } })
 
-  it('counts the items not in this turn and names the next turn on hover', () => {
+  it('counts the items not in this turn and names the turn after it on hover', () => {
     expect(model(rotating({ perTurn: 2, turn: 'Outside jug' })).turn?.more).toEqual({
       count: 3,
-      tooltip: 'Next: Sodastream, Fridge ice',
+      tooltip: 'Then: Sodastream, Fridge ice',
     })
   })
 

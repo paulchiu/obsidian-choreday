@@ -471,7 +471,7 @@ describe('a rotating chore', () => {
     },
   })
 
-  it("shows this turn's items on the last-done line, with a count of the rest naming the next turn", () => {
+  it("labels this turn's items as next on the last-done line, with a count of the rest naming the turn after", () => {
     const row = drawRow(props({ ...water, done: [d('2026-10-09')] }))
     expect(outline(row.querySelector('.cd-meta')!)).toMatchInlineSnapshot(`
       "span.cd-meta
@@ -484,17 +484,19 @@ describe('a rotating chore', () => {
         span.cd-turn
           span.cd-turn-sep
             "·"
+          span.cd-turn-label
+            "next"
           span.cd-item
             "Water jug"
           span.cd-item
             "Kettle"
-          span.cd-more[data-tooltip=Next: Dog water bowl, Fridge ice maker]
+          span.cd-more[data-tooltip=Then: Dog water bowl, Fridge ice maker]
             "+3""
     `)
     expect(row.querySelector('.cd-next')).toBeNull()
   })
 
-  it('shows the items the same way on a chore never done', () => {
+  it('labels the items the same way on a chore never done', () => {
     expect(outline(drawRow(props(water)).querySelector('.cd-meta')!)).toMatchInlineSnapshot(`
       "span.cd-meta
         span.cd-every
@@ -506,11 +508,13 @@ describe('a rotating chore', () => {
         span.cd-turn
           span.cd-turn-sep
             "·"
+          span.cd-turn-label
+            "next"
           span.cd-item
             "Water jug"
           span.cd-item
             "Kettle"
-          span.cd-more[data-tooltip=Next: Dog water bowl, Fridge ice maker]
+          span.cd-more[data-tooltip=Then: Dog water bowl, Fridge ice maker]
             "+3""
     `)
   })
@@ -520,16 +524,36 @@ describe('a rotating chore', () => {
     el.dispatchEvent(new MouseEvent('contextmenu', { button, bubbles: true, cancelable: true }))
   }
 
-  it('names the next turn when the count is long-pressed, without opening the row menu', () => {
+  it('names the turn after when the count is long-pressed, without opening the row menu', () => {
     const more = drawRow(props(water)).querySelector('.cd-more')!
     press(more, 0)
     expect({
       shown: more.getAttribute('data-tooltip-shown'),
       menus: kit.rowMenu.mock.calls.length,
     }).toEqual({
-      shown: 'Next: Dog water bowl, Fridge ice maker',
+      shown: 'Then: Dog water bowl, Fridge ice maker',
       menus: 0,
     })
+  })
+
+  it('keeps the next label before the items with No pressure on', () => {
+    const row = drawRow({ ...props({ ...water, done: [d('2026-10-09')] }), noPressure: true })
+    expect(outline(row.querySelector('.cd-meta')!)).toMatchInlineSnapshot(`
+      "span.cd-meta
+        span.cd-every
+          "every 4 weeks"
+        span.cd-turn
+          span.cd-turn-sep
+            "·"
+          span.cd-turn-label
+            "next"
+          span.cd-item
+            "Water jug"
+          span.cd-item
+            "Kettle"
+          span.cd-more[data-tooltip=Then: Dog water bowl, Fridge ice maker]
+            "+3""
+    `)
   })
 
   it('opens the row menu when the count is right-clicked', () => {

@@ -884,18 +884,18 @@ describe('a rotating chore in the Chores view', () => {
     const { root } = await open([water, halfway], [])
     expect(turnOf(one(root, '.cd-row'))).toEqual([
       ['Kettle', '+2'],
-      'Next: Fridge ice maker',
+      'Then: Fridge ice maker',
       false,
     ])
   })
 
-  it('names the next turn when its count is long-pressed on a phone', async () => {
+  it('names the turn after when its count is long-pressed on a phone', async () => {
     const { root } = await open([water, halfway], [])
     const more = one(root, '.cd-more')
     more.dispatchEvent(
       new MouseEvent('contextmenu', { button: 0, bubbles: true, cancelable: true }),
     )
-    expect(more.getAttribute('data-tooltip-shown')).toBe('Next: Fridge ice maker')
+    expect(more.getAttribute('data-tooltip-shown')).toBe('Then: Fridge ice maker')
   })
 
   it('shows the turn on its search result', async () => {
@@ -905,7 +905,7 @@ describe('a rotating chore in the Chores view', () => {
     field.value = 'water'
     field.dispatchEvent(new Event('input', { bubbles: true }))
     expect(all(root, '.cd-row').map(turnOf)).toEqual([
-      [['Kettle', '+2'], 'Next: Fridge ice maker', false],
+      [['Kettle', '+2'], 'Then: Fridge ice maker', false],
     ])
   })
 })

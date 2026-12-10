@@ -117,6 +117,7 @@ export function RowBody(props: RowProps): JSX.Element {
           {m.turn && (
             <span class="cd-turn">
               <span class="cd-turn-sep">{' · '}</span>
+              <span class="cd-turn-label">{'next '}</span>
               <TurnItems items={m.turn.items} />
               {m.turn.more && <More {...m.turn.more} />}
             </span>
