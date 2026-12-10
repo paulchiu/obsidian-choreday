@@ -206,9 +206,6 @@
 .cd-turn-sep {
   margin: 0 var(--size-2-2);
 }
-.cd-turn-label {
-  margin-inline-end: var(--size-2-2);
-}
 /* Inline chips wrap with the meta line onto the next line, keeping its height, and never truncate. */
 .cd-item {
   display: inline-block;

@@ -28,9 +28,9 @@ export interface RowModel {
   /** This turn's items and the turns after it, for a chore that takes turns. */
   turn?: {
     items: string[]
-    /** How many items this turn leaves out, with the turn after's on hover; absent when it has them all. */
+    /** How many items this turn leaves out, with the following turn's items on hover; absent when it has them all. */
     more?: { count: number; tooltip: string }
-    /** The next two turns, one line each, stopping before this turn comes round again. */
+    /** The two turns after this one, one line each, stopping before this turn comes round again. */
     ahead: string[]
   }
   pill: DueText & { tooltip: string }
@@ -80,10 +80,13 @@ export function rowModel(c: Chore, x: Derived, today: Day, state: RowState): Row
 
 function turnModel(r: Rotation): NonNullable<RowModel['turn']> {
   const items = turnItems(r)
-  const after = `Then: ${turnItems(r, 1).join(', ')}`
   const count = r.items.length - items.length
   const ahead = [1, 2].filter((n) => n < turnCount(r)).map((n) => turnItems(r, n).join(', '))
-  return { items, ...(count > 0 && { more: { count, tooltip: after } }), ahead }
+  return {
+    items,
+    ...(count > 0 && { more: { count, tooltip: `Then: ${turnItems(r, 1).join(', ')}` } }),
+    ahead,
+  }
 }
 
 /** Matches the pill's tone (`dueText`), except that the bar ignores snooze. */
