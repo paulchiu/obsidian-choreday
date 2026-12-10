@@ -208,7 +208,7 @@ describe('mountChoreBlock with a rotating chore', () => {
       next: el.querySelector('.cd-next'),
     }).toEqual({
       meta: ['Water jug', '+2'],
-      hover: 'Next: Kettle',
+      hover: 'Then: Kettle',
       now: ['Water jug'],
       ahead: ['→ Kettle', '→ Fridge ice maker'],
       next: null,
