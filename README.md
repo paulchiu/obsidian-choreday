@@ -67,8 +67,9 @@ Before a trip, select Plan a holiday (the palm tree button) at the top of the Ch
 - A chore that would have fallen due on the third day away falls due on the third day back, and one due after the holiday moves out by the length of the trip.
 - A chore that was already late when you left is no later when you return.
 - A chore on set calendar days keeps its days: the bins still go out on Thursday. It skips the days that fall during the holiday without counting them as missed, and is next due on its first scheduled day back, even if you missed a scheduled day just before you left. It never moves by the length of the trip.
+- A chore on set calendar days with Due on holiday turned on in its form (`due_on_holiday: true`) carries on as if you were home: its days during the holiday fall due as usual, and a missed one counts as missed.
 
-While a holiday is under way, the cat wishes you a good break and nothing needs doing. Every chore waits under When you return, which stays folded without chore names or a count until you open it. While a holiday is planned or under way, a line under the date shows when it runs, with Change to pick other dates and End (or Cancel, before it starts) to stop it. Ending a holiday early starts the clock again from today. The holiday dates live in the plugin's settings, so they sync along with your settings and no chore notes change.
+While a holiday is under way, the cat wishes you a good break, and only chores with Due on holiday can need doing. Every other chore waits under When you return, which stays folded without chore names or a count until you open it. While a holiday is planned or under way, a line under the date shows when it runs, with Change to pick other dates and End (or Cancel, before it starts) to stop it. Ending a holiday early starts the clock again from today. The holiday dates live in the plugin's settings, so they sync along with your settings and no chore notes change.
 
 ![A planned holiday line with its dates, Change and Cancel, and the view while away: the cat in a deckchair wishing you a good break, the On holiday line with Change and End, and every chore folded under When you return](docs/images/holiday.webp)
 
@@ -139,6 +140,7 @@ every: 4w # <n><d|w|m|y>
 anchor: done # done (default) or calendar, with days: [tuesday] or day_of_month: 15
 keep: 6 # optional per-chore history limit
 early: false # optional, overrides the Early ticks count setting
+due_on_holiday: true # optional, calendar chores only: keeps falling due on holiday
 snoozed_until: 2026-10-24
 done: # newest first
   - 2026-09-02
