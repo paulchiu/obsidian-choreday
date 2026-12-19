@@ -12,6 +12,16 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Fixed
 
+### Removed
+
+## [1.11.1] - 2026-12-19
+
+### Added
+
+### Changed
+
+### Fixed
+
 - After a holiday, a set-day chore counts a tick for its first day back only when the tick is on the day before. An earlier tick, such as on the Monday after a weekend away, now counts late for the day missed before leaving, as it does without a holiday.
 
 ### Removed
