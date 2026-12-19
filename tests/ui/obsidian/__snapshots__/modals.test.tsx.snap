@@ -90,15 +90,15 @@ exports[`ChoreModal > draws the edit form as setting rows with the chore filled 
 `;
 
 exports[`ChoreModal on a day of the month > draws the day of month row for a monthly chore on set days 1`] = `
-"div.setting-item.cd-date-setting[tabindex=-1]
+"div.setting-item.cd-month-day-setting[tabindex=-1]
   div.setting-item-info
     div.setting-item-name
       "Day of month"
     div.setting-item-description
       "Shorter months use their last day."
   div.setting-item-control
-    input.cd-date-n[aria-label=Day of month][max=31][min=1][spellcheck=false][type=number]
-    div.cd-dates
+    input.cd-month-day-n[aria-label=Day of month][max=31][min=1][spellcheck=false][type=number]
+    div.cd-month-days
       button.cd-chip[aria-pressed=false][type=button]
         "1"
       button.cd-chip[aria-pressed=false][type=button]

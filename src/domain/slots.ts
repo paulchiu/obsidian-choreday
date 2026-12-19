@@ -1,16 +1,26 @@
-import { dateOf, daysInMonth, monthIndex, mod, weekday, weekOf, type Day } from './day'
-
-/** What a calendar chore falls on: weekdays, or a day of the month clamped to the month's last. */
-export type CalendarOn = { days: readonly number[] } | { date: number }
+import type { CalendarOn } from './chore'
+import {
+  addMonths,
+  dateOf,
+  daysInMonth,
+  firstOfMonth,
+  monthIndex,
+  mod,
+  weekday,
+  weekOf,
+  type Day,
+} from './day'
 
 /**
- * The days a calendar chore falls on: its weekdays in every `n`th Monday-start week, or its date in
- * every `n`th month, counted from the week or month numbered `phase`.
+ * The days a calendar chore falls on: its weekdays in every `n`th Monday-start week, or its day of the
+ * month in every `n`th month, counted from the week or month numbered `phase`.
  */
 export type SlotPattern = CalendarOn & { n: number; phase: number }
 
 const fallsOn = (on: CalendarOn, d: Day): boolean =>
-  'days' in on ? on.days.includes(weekday(d)) : dateOf(d) === Math.min(on.date, daysInMonth(d))
+  'days' in on
+    ? on.days.includes(weekday(d))
+    : dateOf(d) === Math.min(on.dayOfMonth, daysInMonth(d))
 
 const periodOf = (on: CalendarOn, d: Day): number => ('days' in on ? weekOf(d) : monthIndex(d))
 
@@ -32,7 +42,20 @@ export function slotOnOrBefore(p: SlotPattern, d: Day): Day {
 }
 
 /**
- * Anchors the on-weeks (or on-months) on the phase most ticks on a chosen day share (the newest one
+ * The week or month a tick counts towards when anchoring the pattern: a tick's week when it is on a
+ * chosen weekday, or the month whose day it lands nearest, since monthly ticks rarely land on it.
+ */
+function tickPeriod(on: CalendarOn, t: Day): number | undefined {
+  if ('days' in on) return on.days.includes(weekday(t)) ? weekOf(t) : undefined
+  const near = [-1, 0, 1].map((k) => {
+    const first = addMonths(firstOfMonth(t), k)
+    return first + Math.min(on.dayOfMonth, daysInMonth(first)) - 1
+  })
+  return monthIndex(near.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a)))
+}
+
+/**
+ * Anchors the on-weeks (or on-months) on the phase most ticks share, by `tickPeriod` (the newest one
  * breaks a tie), so neither a late tick in an off week nor trimming the oldest ticks moves them. With
  * no such tick, the period of the first chosen day on or after the oldest tick (or `today`) is on.
  */
@@ -46,8 +69,9 @@ export function patternFor(
   let best: number | undefined
   let bestCount = 0
   for (const t of [...ticks].sort((a, b) => a - b)) {
-    if (!fallsOn(on, t)) continue
-    const phase = mod(periodOf(on, t), n)
+    const period = tickPeriod(on, t)
+    if (period === undefined) continue
+    const phase = mod(period, n)
     const count = (counts.get(phase) ?? 0) + 1
     counts.set(phase, count)
     if (count >= bestCount) {

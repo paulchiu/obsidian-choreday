@@ -1,4 +1,4 @@
-import { scheduleDate, scheduleDays, type Chore } from './chore'
+import { scheduleDayOfMonth, scheduleDays, type Chore } from './chore'
 import {
   MONDAY_FIRST,
   MONTHS,
@@ -115,7 +115,7 @@ const ordinal = (n: number): string => {
 
 export function everyText(c: Chore): string {
   const { n, unit } = c.every
-  const date = scheduleDate(c.schedule)
+  const date = scheduleDayOfMonth(c.schedule)
   if (date !== undefined)
     return `${n === 1 ? 'every month' : `every ${n} months`} on the ${ordinal(date)}`
   if (c.schedule.anchor === 'calendar') {
@@ -147,8 +147,8 @@ export function summaryText(
   const parts: string[] = []
   if (c.schedule.anchor === 'calendar') {
     const days = scheduleDays(c.schedule)
-    const monthly = scheduleDate(c.schedule) !== undefined
-    const recent = x.slots.slice(-(monthly || days.length === 1 ? 7 : 12))
+    const monthly = scheduleDayOfMonth(c.schedule) !== undefined
+    const recent = x.slots.slice(-(days.length === 1 ? 7 : 12))
     const hits = recent.filter((s) => s.outcome === 'done').length
     const slotNoun =
       monthly && c.every.n === 1

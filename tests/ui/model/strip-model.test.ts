@@ -44,7 +44,7 @@ describe('stripScale', () => {
   it('looks six months back and a little past the due date for a chore on a day of the month', () => {
     const rent = chore({
       every: { n: 1, unit: 'm' },
-      schedule: { anchor: 'calendar', date: 15 },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
       done: [d('2026-09-15')],
     })
     const { start, end } = scale(rent)

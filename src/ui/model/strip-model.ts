@@ -1,4 +1,4 @@
-import { scheduleDays, type Chore } from '../../domain/chore'
+import { slotsPerInterval, type Chore } from '../../domain/chore'
 import {
   MONTHS,
   addMonths,
@@ -54,10 +54,9 @@ export interface StripScale {
  * strip.
  */
 export function stripScale(c: Chore, x: Derived, today: Day, width: number): StripScale {
-  const slotsPerInterval = Math.max(1, scheduleDays(c.schedule).length)
-  const start = slotsPerInterval > 1 ? today - 21 * c.every.n - 2 : step(today, c.every, -6) - 4
-  const end =
-    Math.max(today, x.due) + ((step(today, c.every, 1) - today) / slotsPerInterval) * 0.6 + 1
+  const slots = slotsPerInterval(c.schedule)
+  const start = slots > 1 ? today - 21 * c.every.n - 2 : step(today, c.every, -6) - 4
+  const end = Math.max(today, x.due) + ((step(today, c.every, 1) - today) / slots) * 0.6 + 1
   const span = end - start
   return {
     start,

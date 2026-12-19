@@ -550,7 +550,7 @@
 }
 
 .cd-modal .cd-every-n,
-.cd-modal .cd-date-n,
+.cd-modal .cd-month-day-n,
 .cd-modal .cd-per-turn {
   width: 4em;
 }
@@ -668,7 +668,7 @@
   field-sizing: content;
 }
 .cd-day-setting .setting-item-control,
-.cd-date-setting .setting-item-control {
+.cd-month-day-setting .setting-item-control {
   flex-direction: column;
   align-items: flex-end;
   gap: var(--size-4-2);
@@ -692,7 +692,7 @@
   color: var(--text-on-accent);
   font-weight: var(--font-semibold);
 }
-.cd-dates {
+.cd-month-days {
   display: grid;
   grid-template-columns: repeat(7, auto);
   gap: var(--size-4-1);

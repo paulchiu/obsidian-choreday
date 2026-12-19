@@ -1,4 +1,4 @@
-import { scheduleDate, scheduleDays, type Chore, type Schedule } from './chore'
+import { scheduleDayOfMonth, scheduleDays, type Chore, type Schedule } from './chore'
 import { WEEKDAYS, toIso } from './day'
 import { formatEvery } from './every'
 import { editFrontmatter, fieldEdits, yamlString, type FieldValue } from './frontmatter'
@@ -11,7 +11,7 @@ const KEY_ORDER = [
   'anchor',
   'days',
   'day',
-  'date',
+  'day_of_month',
   'keep',
   'early',
   'snoozed_until',
@@ -72,8 +72,8 @@ export function choreEdits(before: Chore, after: Chore): ChoreFieldEdits {
     edits.days = days.length ? { inline: dayNames(days) } : null
     edits.day = null
   }
-  if (scheduleDate(before.schedule) !== scheduleDate(after.schedule))
-    edits.date = scheduleDate(after.schedule) ?? null
+  if (scheduleDayOfMonth(before.schedule) !== scheduleDayOfMonth(after.schedule))
+    edits.day_of_month = scheduleDayOfMonth(after.schedule) ?? null
   if (before.keep !== after.keep) edits.keep = after.keep ?? null
   if (before.early !== after.early) edits.early = after.early ?? null
   if (before.snoozedUntil !== after.snoozedUntil)
@@ -93,10 +93,10 @@ export function changesNothing(before: Chore, after: Chore): boolean {
   return Object.keys(choreEdits(before, after)).length === 0
 }
 
-function calendarFields(s: Schedule): Pick<ChoreFieldEdits, 'anchor' | 'days' | 'date'> {
+function calendarFields(s: Schedule): Pick<ChoreFieldEdits, 'anchor' | 'days' | 'day_of_month'> {
   if (s.anchor !== 'calendar') return {}
-  return 'date' in s
-    ? { anchor: 'calendar', date: s.date }
+  return 'dayOfMonth' in s
+    ? { anchor: 'calendar', day_of_month: s.dayOfMonth }
     : { anchor: 'calendar', days: { inline: dayNames(s.days) } }
 }
 
@@ -138,7 +138,7 @@ function sameFact(a: Chore, b: Chore, k: Fact): boolean {
       return (
         a.schedule.anchor === b.schedule.anchor &&
         sameList(scheduleDays(a.schedule), scheduleDays(b.schedule)) &&
-        scheduleDate(a.schedule) === scheduleDate(b.schedule)
+        scheduleDayOfMonth(a.schedule) === scheduleDayOfMonth(b.schedule)
       )
     case 'rotation':
       return rotationChanges(a.rotation, b.rotation).length === 0

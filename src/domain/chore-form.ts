@@ -1,9 +1,9 @@
-import type { Anchor, Chore, Schedule } from './chore'
+import { isDayOfMonth, type Anchor, type Chore, type Schedule } from './chore'
 import type { Unit } from './every'
 import { turnItems, type Rotation } from './rotation'
 
 const TUESDAY = 2
-const FIRST = 1
+const FIRST_OF_MONTH = 1
 
 /** The count a form's number field means; blank or under 1 reads as 1. */
 export function wholeCount(text: string): number {
@@ -11,9 +11,9 @@ export function wholeCount(text: string): number {
 }
 
 /** The day of the month a form's day field means, if it holds a whole number from 1 to 31. */
-export function dateFromText(text: string): number | undefined {
+export function dayOfMonthFromText(text: string): number | undefined {
   const n = Number(text)
-  return text.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 31 ? n : undefined
+  return text.trim() !== '' && isDayOfMonth(n) ? n : undefined
 }
 
 /** A blank chore for the New chore form; `path` is filled in when the note is created. */
@@ -31,13 +31,13 @@ export function blankChore(): Chore {
 }
 
 /**
- * The chore form's state: the chore Save writes, set weekdays put aside while it is not weekly, a set
- * date put aside while it is not monthly, and the rotation put aside while Rotate through a list is off.
+ * The chore form's state: the chore Save writes, set weekdays put aside while it is not weekly, a day
+ * of the month put aside while it is not monthly, and the rotation put aside while Rotate through a list is off.
  */
 export interface ChoreDraft {
   readonly chore: Chore
   readonly parkedDays?: readonly number[]
-  readonly parkedDate?: number
+  readonly parkedDayOfMonth?: number
   readonly parkedRotation?: Rotation
 }
 
@@ -45,12 +45,12 @@ export interface ChoreDraft {
 const parkedFor = (draft: ChoreDraft, unit: Unit): Schedule | undefined =>
   unit === 'w' && draft.parkedDays
     ? { anchor: 'calendar', days: draft.parkedDays }
-    : unit === 'm' && draft.parkedDate !== undefined
-      ? { anchor: 'calendar', date: draft.parkedDate }
+    : unit === 'm' && draft.parkedDayOfMonth !== undefined
+      ? { anchor: 'calendar', dayOfMonth: draft.parkedDayOfMonth }
       : undefined
 
 /**
- * The draft after picking a unit in the form. Set weekdays only repeat in weeks and a set date only
+ * The draft after picking a unit in the form. Set weekdays only repeat in weeks and a day of the month only
  * in months, so each is put aside until its unit comes back.
  */
 export function withUnit(draft: ChoreDraft, unit: Unit): ChoreDraft {
@@ -59,7 +59,7 @@ export function withUnit(draft: ChoreDraft, unit: Unit): ChoreDraft {
   const parked: ChoreDraft = {
     ...draft,
     ...('days' in s && { parkedDays: s.days }),
-    ...('date' in s && { parkedDate: s.date }),
+    ...('dayOfMonth' in s && { parkedDayOfMonth: s.dayOfMonth }),
   }
   const schedule = parkedFor(parked, unit) ?? { anchor: 'done' }
   return { ...parked, chore: { ...c, every: { ...c.every, unit }, schedule } }
@@ -72,7 +72,7 @@ export function withEdit(draft: ChoreDraft, fields: Partial<Chore>): ChoreDraft 
 
 /**
  * The draft after picking a schedule in the form. Set days keep a monthly chore in months, on any
- * date put aside or else the 1st; any other chore switches to weeks, on any days put aside or else
+ * day put aside or else the 1st; any other chore switches to weeks, on any days put aside or else
  * Tuesday.
  */
 export function withAnchor(draft: ChoreDraft, anchor: Anchor): ChoreDraft {
@@ -80,7 +80,9 @@ export function withAnchor(draft: ChoreDraft, anchor: Anchor): ChoreDraft {
   if (anchor === c.schedule.anchor) return draft
   if (anchor === 'done') return { chore: { ...c, schedule: { anchor } } }
   if (c.every.unit === 'm')
-    return withEdit(draft, { schedule: { anchor, date: draft.parkedDate ?? FIRST } })
+    return withEdit(draft, {
+      schedule: { anchor, dayOfMonth: draft.parkedDayOfMonth ?? FIRST_OF_MONTH },
+    })
   if (draft.parkedDays) return withUnit(draft, 'w')
   return {
     ...draft,

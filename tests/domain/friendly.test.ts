@@ -113,7 +113,9 @@ describe('everyText on set days', () => {
 
 describe('everyText on a day of the month', () => {
   const monthly = (n: number, date: number) =>
-    everyText(chore({ every: { n, unit: 'm' }, schedule: { anchor: 'calendar', date } }))
+    everyText(
+      chore({ every: { n, unit: 'm' }, schedule: { anchor: 'calendar', dayOfMonth: date } }),
+    )
 
   it('names the day as an ordinal', () => {
     expect([monthly(1, 15), monthly(3, 15), monthly(1, 1), monthly(1, 22), monthly(1, 23)]).toEqual(
@@ -194,10 +196,31 @@ describe('summaryText', () => {
   it('counts kept months for a chore on a day of the month', () => {
     const rent = chore({
       every: { n: 1, unit: 'm' },
-      schedule: { anchor: 'calendar', date: 15 },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
       done: [d('2026-09-15'), d('2026-07-16')],
     })
     expect(summary(rent)).toBe('2 of the last 3 months')
+  })
+
+  it('counts the last twelve months for a chore on a day of the month', () => {
+    const paid = Array.from({ length: 13 }, (_, i) =>
+      d(`${i < 4 ? 2025 : 2026}-${String(((i + 8) % 12) + 1).padStart(2, '0')}-15`),
+    )
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      done: paid,
+    })
+    expect(summary(rent)).toBe('12 of the last 12 months')
+  })
+
+  it('counts scheduled days for a chore on a day of every few months', () => {
+    const filter = chore({
+      every: { n: 3, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      done: [d('2026-09-15'), d('2026-03-15')],
+    })
+    expect(summary(filter)).toBe('2 of the last 3 scheduled days')
   })
 
   it('leads with a fresh skip', () => {

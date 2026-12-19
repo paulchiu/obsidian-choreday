@@ -1,8 +1,8 @@
-import type { Chore } from './chore'
+import { slotsPerInterval, type CalendarOn, type Chore, type Schedule } from './chore'
 import { weekday, type Day } from './day'
 import { holidayDays, onHoliday, pausedDue, type Holiday } from './holiday'
 import { nextTurn } from './rotation'
-import { patternFor, slotAfter, slotOnOrBefore, type CalendarOn, type SlotPattern } from './slots'
+import { patternFor, slotAfter, slotOnOrBefore, type SlotPattern } from './slots'
 import { intervalDays, step, type Every } from './every'
 
 export type Group = 'needs' | 'coming' | 'later'
@@ -118,8 +118,7 @@ function calendarDue(
 }
 
 /** Average days between a calendar chore's slots. */
-const slotGap = (every: Every, on: CalendarOn): number =>
-  intervalDays(every) / ('days' in on ? on.days.length : 1)
+const slotGap = (every: Every, s: Schedule): number => intervalDays(every) / slotsPerInterval(s)
 
 /**
  * Everything the views show about a chore, computed from its stored facts. `earlyTicks` sets whether a

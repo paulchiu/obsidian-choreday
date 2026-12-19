@@ -647,7 +647,10 @@ describe('snoozeOptions', () => {
 })
 
 describe('derive on a day of the month', () => {
-  const rent = chore({ every: { n: 1, unit: 'm' }, schedule: { anchor: 'calendar', date: 15 } })
+  const rent = chore({
+    every: { n: 1, unit: 'm' },
+    schedule: { anchor: 'calendar', dayOfMonth: 15 },
+  })
   const dueOn = (c: Chore, today = TODAY): string => toIso(derive(c, today).due)
 
   it('falls due on that day of each month, whatever day it was last done', () => {
@@ -660,12 +663,28 @@ describe('derive on a day of the month', () => {
   })
 
   it("falls on a short month's last day when the month has no such date", () => {
-    const endOfMonth = { ...rent, schedule: { anchor: 'calendar', date: 31 } } as const
+    const endOfMonth = { ...rent, schedule: { anchor: 'calendar', dayOfMonth: 31 } } as const
     expect([
       dueOn({ ...endOfMonth, done: [d('2027-01-31')] }, d('2027-02-10')),
       dueOn({ ...endOfMonth, done: [d('2027-02-28')] }, d('2027-03-10')),
       dueOn({ ...endOfMonth, done: [d('2027-03-31')] }, d('2027-04-10')),
     ]).toEqual(['2027-02-28', '2027-03-31', '2027-04-30'])
+  })
+
+  it('keeps every third month on the months whose day the ticks land nearest, on or off the day', () => {
+    const quarterly = { ...rent, every: { n: 3, unit: 'm' } } as const
+    const done = [d('2026-07-16'), d('2026-04-18'), d('2026-01-17')]
+    expect([
+      dueOn({ ...quarterly, done }),
+      dueOn({ ...quarterly, done: done.slice(0, 1) }),
+      dueOn({ ...quarterly, done: [d('2026-08-20')] }),
+    ]).toEqual(['2026-10-15', '2026-10-15', '2026-11-15'])
+  })
+
+  it('measures how late it is in months from the due day', () => {
+    const x = derive({ ...rent, done: [d('2026-09-15')] }, d('2026-10-20'))
+    expect(x.group).toBe('needs')
+    expect(x.ratio).toBeCloseTo(1 + 5 / 30.44)
   })
 
   it('falls on that day of every few months', () => {
