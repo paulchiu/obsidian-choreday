@@ -97,6 +97,13 @@ describe('stripModel', () => {
     ])
   })
 
+  it('shades no holiday for a chore due on holiday, whose days there still count', () => {
+    const kept = { ...bins, dueOnHoliday: true }
+    const holidays = [{ start: d('2026-09-21'), end: d('2026-09-27') }]
+    const x = derive(kept, TODAY, true, holidays)
+    expect(stripModel(kept, x, TODAY, 600, holidays).holidays).toEqual([])
+  })
+
   it('shades nothing without a holiday', () => {
     expect(model(kettle).holidays).toEqual([])
   })
