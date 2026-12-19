@@ -222,6 +222,7 @@ describe('derive for a Thursday chore after a holiday', () => {
 
   it.each([
     ['a weekend', '2026-12-05', '2026-12-06', '2026-12-10'],
+    ['a Tuesday to Saturday holiday', '2026-12-08', '2026-12-12', '2026-12-17'],
     ['a holiday over one Thursday', '2026-12-05', '2026-12-16', '2026-12-17'],
     ['a holiday over two Thursdays', '2026-12-04', '2026-12-22', '2026-12-24'],
   ])('is due on the first Thursday back after %s', (_, start, end, firstBack) => {
@@ -265,6 +266,20 @@ describe('derive for a Thursday chore after a holiday', () => {
         ['2026-12-17', 'done'],
       ])
     })
+
+    it('counts the same tick for the missed Thursday when early ticks are off', () => {
+      expect(toIso(derive(early, d('2026-12-16'), false, away).due)).toBe('2026-12-17')
+    })
+
+    it('counts the same tick for the missed Thursday with no holiday', () => {
+      expect(toIso(derive(early, d('2026-12-16'), true, []).due)).toBe('2026-12-17')
+    })
+  })
+
+  it('counts a tick nearer a Thursday on holiday for that Thursday, not the first one back', () => {
+    const away = [{ start: d('2026-12-11'), end: d('2026-12-20') }]
+    const whileAway = { ...bins, done: [d('2026-12-19'), ...bins.done] }
+    expect(toIso(derive(whileAway, d('2026-12-21'), true, away).due)).toBe('2026-12-24')
   })
 
   it('counts a late tick on the first day away for the Thursday before', () => {
