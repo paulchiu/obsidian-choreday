@@ -540,6 +540,24 @@ describe('edit', () => {
     expect(byPath.get(bins.path)?.schedule).toEqual({ anchor: 'done' })
   })
 
+  it('writes Due on holiday as the form left it, for a weekday or a day of the month', async () => {
+    const tuesdays = { ...bins, schedule: { anchor: 'calendar', days: [2] } } satisfies Chore
+    const rent = chore({
+      path: 'Chores/Rent.md',
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      dueOnHoliday: true,
+    })
+    const { actions, byPath } = setup(tuesdays, rent)
+    const { dueOnHoliday: _, ...rentOff } = rent
+    await actions.edit(tuesdays, { ...tuesdays, dueOnHoliday: true })
+    await actions.edit(rent, rentOff)
+    expect([byPath.get(tuesdays.path)?.dueOnHoliday, byPath.get(rent.path)?.dueOnHoliday]).toEqual([
+      true,
+      undefined,
+    ])
+  })
+
   it('refuses a name another note has, writing nothing', async () => {
     const { actions, byPath } = setup(kettle, bins)
     const next = { ...kettle, name: 'bins', every: { n: 2, unit: 'w' as const } }

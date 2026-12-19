@@ -285,7 +285,7 @@ describe('applyChoreEdits on due on holiday', () => {
     expect(newChoreEdits(rent)).toMatchObject({ day_of_month: 15, due_on_holiday: true })
   })
 
-  it('removes it again on Undo', () => {
+  it('removes it again when a write that set it is reverted', () => {
     expect(choreEdits(kept, revertWrite(kept, bins, kept)!)).toEqual({ due_on_holiday: null })
   })
 })

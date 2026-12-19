@@ -274,6 +274,7 @@ export function createChoreActions(store: ChoreStore, settings: ActionSettings) 
         ...now,
         every: next.every,
         schedule: next.schedule,
+        dueOnHoliday: next.dueOnHoliday,
         rotation: next.rotation && { ...next.rotation, turn: savedTurn(before, next, now) },
       }))
       return typeof done === 'string'
