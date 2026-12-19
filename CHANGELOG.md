@@ -14,6 +14,16 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Removed
 
+## [1.12.0] - 2026-12-19
+
+### Added
+
+### Changed
+
+### Fixed
+
+### Removed
+
 ## [1.11.1] - 2026-12-19
 
 ### Added
