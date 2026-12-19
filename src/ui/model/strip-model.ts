@@ -10,7 +10,7 @@ import {
 } from '../../domain/day'
 import { step } from '../../domain/every'
 import type { Holiday } from '../../domain/holiday'
-import type { Derived } from '../../domain/schedule'
+import { holidaysFor, type Derived } from '../../domain/schedule'
 
 export const STRIP_HEIGHT = 44
 export const STRIP_PAD = 14
@@ -107,7 +107,7 @@ export function stripModel(
     width,
     label: `${c.name} history`,
     ...(late && { late: { x: px(x.due), width: px(today) - px(x.due) } }),
-    holidays: holidays
+    holidays: holidaysFor(c, holidays)
       .filter((h) => h.end + 1 > start && h.start < end)
       .map((h) => {
         const from = px(Math.max(h.start, start))

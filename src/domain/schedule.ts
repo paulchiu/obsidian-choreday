@@ -117,6 +117,14 @@ function calendarDue(
   return { due, slots, following: next(due) }
 }
 
+/** Whether `c` stays due on its set days while away, rather than pausing. */
+export const staysDueOnHoliday = (c: Chore): boolean =>
+  c.dueOnHoliday === true && c.schedule.anchor === 'calendar'
+
+/** The holidays that pause `c`. */
+export const holidaysFor = (c: Chore, holidays: readonly Holiday[]): readonly Holiday[] =>
+  staysDueOnHoliday(c) ? [] : holidays
+
 /** Average days between a calendar chore's slots. */
 const slotGap = (every: Every, s: Schedule): number => intervalDays(every) / slotsPerInterval(s)
 
@@ -138,7 +146,7 @@ export function derive(
   const { schedule } = c
   const { due, slots, following } =
     schedule.anchor === 'calendar'
-      ? calendarDue(c, schedule, today, c.early ?? earlyTicks, holidays)
+      ? calendarDue(c, schedule, today, c.early ?? earlyTicks, holidaysFor(c, holidays))
       : {
           due:
             base === undefined ? today : pausedDue(holidays, base, step(base, c.every, 1), today),

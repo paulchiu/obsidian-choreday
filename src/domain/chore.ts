@@ -42,6 +42,8 @@ export interface Chore {
   keep?: number
   /** Per-chore early ticks rule, overriding the global setting. */
   early?: boolean
+  /** Whether a set-day chore stays due on its days while away, rather than pausing. */
+  dueOnHoliday?: boolean
   /** Newest first. */
   done: Day[]
   /** Newest first. */
@@ -208,6 +210,12 @@ export function parseChore(path: string, name: string, fm: Record<string, unknow
     else warnings.push(`early should be true or false, not ${show(fm.early)}`)
   }
 
+  let dueOnHoliday: boolean | undefined
+  if (fm.due_on_holiday !== undefined) {
+    if (typeof fm.due_on_holiday === 'boolean') dueOnHoliday = fm.due_on_holiday
+    else warnings.push(`due_on_holiday should be true or false, not ${show(fm.due_on_holiday)}`)
+  }
+
   let snoozedUntil: Day | undefined
   if (fm.snoozed_until !== undefined && fm.snoozed_until !== null) {
     const d = toDay(fm.snoozed_until)
@@ -229,6 +237,7 @@ export function parseChore(path: string, name: string, fm: Record<string, unknow
       schedule,
       ...(keep !== undefined && { keep }),
       ...(early !== undefined && { early }),
+      ...(dueOnHoliday !== undefined && { dueOnHoliday }),
       done: done.days,
       skipped: skipped.days,
       ...(snoozedUntil !== undefined && { snoozedUntil }),

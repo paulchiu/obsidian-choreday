@@ -6,6 +6,7 @@ import {
   dayOfMonthFromText,
   wholeCount,
   withAnchor,
+  withDueOnHoliday,
   withEdit,
   withItemsAdded,
   withItemMoved,
@@ -114,6 +115,7 @@ export class ChoreModal extends Modal {
       else
         this.setDraft(withEdit(this.draft, { schedule: { anchor: 'calendar', dayOfMonth: date } }))
     },
+    dueOnHoliday: (on) => this.setDraft(withDueOnHoliday(this.draft, on)),
     cancel: () => this.close(),
     save: () => void this.save(),
   }

@@ -112,6 +112,37 @@ describe('derive on holiday', () => {
     })
   })
 
+  it('keeps a weekday chore due on holiday due on its days while away', () => {
+    const bins = chore({
+      every: { n: 1, unit: 'w' },
+      schedule: { anchor: 'calendar', days: [2] },
+      dueOnHoliday: true,
+      done: [d('2026-10-20')],
+    })
+    const x = derive(bins, d('2026-11-04'), true, away)
+    expect({ due: toIso(x.due), missed: missedDays(x), group: x.group }).toEqual({
+      due: '2026-11-03',
+      missed: ['2026-10-27'],
+      group: 'needs',
+    })
+  })
+
+  it('keeps a monthly chore due on holiday due on its day of the month while away', () => {
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 1 },
+      dueOnHoliday: true,
+      done: [d('2026-10-01')],
+    })
+    const x = derive(rent, d('2026-11-04'), true, away)
+    expect({ due: toIso(x.due), group: x.group }).toEqual({ due: '2026-11-01', group: 'needs' })
+  })
+
+  it('still pauses a chore counted from its last done date that says due_on_holiday', () => {
+    const c = chore({ done: [d('2026-10-01')], dueOnHoliday: true })
+    expect(toIso(derive(c, TODAY, true, away).due)).toBe('2026-11-08')
+  })
+
   it('moves a weekday chore missed before the holiday to its first day back, while away and after', () => {
     const bins = chore({
       every: { n: 1, unit: 'w' },

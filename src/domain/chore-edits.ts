@@ -14,6 +14,7 @@ const KEY_ORDER = [
   'day_of_month',
   'keep',
   'early',
+  'due_on_holiday',
   'snoozed_until',
   'rotate',
   'per_turn',
@@ -46,6 +47,10 @@ function rotationFields(
 
 const ROTATION_KEYS = ['rotate', 'per_turn', 'turn'] as const
 
+/** `due_on_holiday` as written: only a chore on set days keeps it, as with `days`. */
+const dueOnHolidayField = (c: Chore): boolean | undefined =>
+  c.schedule.anchor === 'calendar' ? c.dueOnHoliday : undefined
+
 const sameValue = (a: FieldValue | null | undefined, b: FieldValue | null | undefined): boolean =>
   Array.isArray(a) && Array.isArray(b) ? sameList(a, b) : a === b
 
@@ -76,6 +81,8 @@ export function choreEdits(before: Chore, after: Chore): ChoreFieldEdits {
     edits.day_of_month = scheduleDayOfMonth(after.schedule) ?? null
   if (before.keep !== after.keep) edits.keep = after.keep ?? null
   if (before.early !== after.early) edits.early = after.early ?? null
+  if (dueOnHolidayField(before) !== dueOnHolidayField(after))
+    edits.due_on_holiday = dueOnHolidayField(after) ?? null
   if (before.snoozedUntil !== after.snoozedUntil)
     edits.snoozed_until = after.snoozedUntil === undefined ? null : toIso(after.snoozedUntil)
   for (const { key, value } of rotationChanges(before.rotation, after.rotation)) edits[key] = value
@@ -106,6 +113,7 @@ export function newChoreEdits(c: Chore): ChoreFieldEdits {
     type: 'chore',
     every: formatEvery(c.every),
     ...calendarFields(c.schedule),
+    ...(dueOnHolidayField(c) && { due_on_holiday: true }),
     ...rotationFields(c.rotation),
     done: c.done.map(toIso),
   }
@@ -122,6 +130,7 @@ const FACTS = [
   'schedule',
   'keep',
   'early',
+  'dueOnHoliday',
   'snoozedUntil',
   'rotation',
   'done',
@@ -147,6 +156,7 @@ function sameFact(a: Chore, b: Chore, k: Fact): boolean {
       return sameList(a[k], b[k])
     case 'keep':
     case 'early':
+    case 'dueOnHoliday':
     case 'snoozedUntil':
       return a[k] === b[k]
   }

@@ -70,6 +70,12 @@ export function withEdit(draft: ChoreDraft, fields: Partial<Chore>): ChoreDraft 
   return { ...draft, chore: { ...draft.chore, ...fields } }
 }
 
+/** The draft with Due on holiday on or off; off leaves no key for Save to write. */
+export function withDueOnHoliday(draft: ChoreDraft, on: boolean): ChoreDraft {
+  const { dueOnHoliday: _, ...chore } = draft.chore
+  return { ...draft, chore: on ? { ...chore, dueOnHoliday: true } : chore }
+}
+
 /**
  * The draft after picking a schedule in the form. Set days keep a monthly chore in months, on any
  * day put aside or else the 1st; any other chore switches to weeks, on any days put aside or else
