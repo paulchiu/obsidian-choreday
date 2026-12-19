@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Fixed
 
+- With early ticks on, a set-day chore ticked early for its first day back from a holiday now counts that tick for the first day back, even when you missed its last day before leaving, so it moves on to its following day rather than staying due.
+
 ### Removed
 
 ## [1.10.0] - 2026-12-10
