@@ -978,12 +978,28 @@ describe('ChoresView on holiday', () => {
       dueOnHoliday: true,
       done: [d('2026-10-03')],
     })
-    const { root } = await open([...everything, bins], [], fakePicks(), [away])
-    expect([
-      groupLabels(root),
-      all(root, '.cd-row .cd-name').map((el) => el.textContent),
-      one(root, '.cd-later').textContent,
-    ]).toEqual([['Needs doing · 1'], ['Bins out'], 'When you return'])
+    const plants = chore({
+      path: 'Chores/Water plants.md',
+      name: 'Water plants',
+      every: { n: 1, unit: 'w' },
+      schedule: { anchor: 'calendar', days: [3] },
+      dueOnHoliday: true,
+      done: [d('2026-10-07')],
+    })
+    const { root } = await open([...everything, bins, plants], [], fakePicks(), [away])
+    const before = [groupLabels(root), all(root, '.cd-row .cd-name').map((el) => el.textContent)]
+    one(root, '.cd-later').click()
+    expect([before, all(root, '.cd-row .cd-name').map((el) => el.textContent)]).toEqual([
+      [['Needs doing · 1'], ['Bins out']],
+      [
+        'Bins out',
+        'Clean oven',
+        'Water plants',
+        'Change sheets',
+        'Descale kettle',
+        'Flip mattress',
+      ],
+    ])
   })
 
   it('opens When you return to every chore, most pressing first', async () => {

@@ -260,6 +260,18 @@ describe('applyChoreEdits on due on holiday', () => {
     expect(applyChoreEdits(text, kept, bins)).toBe(note('type: chore', 'done: []'))
   })
 
+  it('removes due_on_holiday when the chore leaves set days', () => {
+    const text = note('type: chore', 'anchor: calendar', 'days: [tuesday]', 'due_on_holiday: true')
+    const counted = { ...kept, schedule: { anchor: 'done' as const } }
+    expect(applyChoreEdits(text, kept, counted)).toBe(note('type: chore', 'anchor: done'))
+  })
+
+  it('writes no due_on_holiday for a chore counted from its last done date', () => {
+    const counted = chore({ every: { n: 1, unit: 'w' } })
+    const text = note('type: chore', 'every: 1w')
+    expect(applyChoreEdits(text, counted, { ...counted, dueOnHoliday: true })).toBe(text)
+  })
+
   it('writes due_on_holiday for a new chore that has it', () => {
     expect(newChoreEdits(kept)).toMatchObject({ due_on_holiday: true })
   })

@@ -127,6 +127,11 @@ describe('derive on holiday', () => {
     })
   })
 
+  it('still pauses a chore counted from its last done date that says due_on_holiday', () => {
+    const c = chore({ done: [d('2026-10-01')], dueOnHoliday: true })
+    expect(toIso(derive(c, TODAY, true, away).due)).toBe('2026-11-08')
+  })
+
   it('moves a weekday chore missed before the holiday to its first day back, while away and after', () => {
     const bins = chore({
       every: { n: 1, unit: 'w' },

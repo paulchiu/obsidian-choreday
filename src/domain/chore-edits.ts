@@ -47,6 +47,10 @@ function rotationFields(
 
 const ROTATION_KEYS = ['rotate', 'per_turn', 'turn'] as const
 
+/** `due_on_holiday` as written: only a chore on set days keeps it, as with `days`. */
+const dueOnHolidayField = (c: Chore): boolean | undefined =>
+  c.schedule.anchor === 'calendar' ? c.dueOnHoliday : undefined
+
 const sameValue = (a: FieldValue | null | undefined, b: FieldValue | null | undefined): boolean =>
   Array.isArray(a) && Array.isArray(b) ? sameList(a, b) : a === b
 
@@ -77,7 +81,8 @@ export function choreEdits(before: Chore, after: Chore): ChoreFieldEdits {
     edits.day_of_month = scheduleDayOfMonth(after.schedule) ?? null
   if (before.keep !== after.keep) edits.keep = after.keep ?? null
   if (before.early !== after.early) edits.early = after.early ?? null
-  if (before.dueOnHoliday !== after.dueOnHoliday) edits.due_on_holiday = after.dueOnHoliday ?? null
+  if (dueOnHolidayField(before) !== dueOnHolidayField(after))
+    edits.due_on_holiday = dueOnHolidayField(after) ?? null
   if (before.snoozedUntil !== after.snoozedUntil)
     edits.snoozed_until = after.snoozedUntil === undefined ? null : toIso(after.snoozedUntil)
   for (const { key, value } of rotationChanges(before.rotation, after.rotation)) edits[key] = value

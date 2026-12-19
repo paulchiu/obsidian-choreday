@@ -97,6 +97,8 @@ describe('parseChore', () => {
   it('reads whether a chore stays due on holiday', () => {
     const r = parse({ every: '1w', anchor: 'calendar', days: ['monday'], due_on_holiday: true })
     expect(r.ok && r.chore.dueOnHoliday).toBe(true)
+    const off = parse({ every: '1w', anchor: 'calendar', days: ['monday'], due_on_holiday: false })
+    expect(off.ok && off.chore.dueOnHoliday).toBe(false)
     const bad = parse({ every: '1w', due_on_holiday: 'yes' })
     expect(bad.ok && bad.chore).not.toHaveProperty('dueOnHoliday')
     const unset = parse({ every: '1w' })

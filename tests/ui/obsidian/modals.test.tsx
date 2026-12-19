@@ -977,6 +977,12 @@ describe('ChoreModal due on holiday', () => {
     )
   })
 
+  it('shows the switch on only for a chore that has the option', () => {
+    const state = (c: Chore): string | null =>
+      control<HTMLElement>(openChore(c).el, NAME, '[role=switch]').getAttribute('aria-checked')
+    expect([state(bins), state({ ...bins, dueOnHoliday: true })]).toEqual(['false', 'true'])
+  })
+
   it('leaves the switch out for a chore counted from its last done date', () => {
     expect(has(openChore(kettle).el)).toBe(false)
   })
