@@ -64,6 +64,12 @@ export const weekday = (d: Day): number => mod(d + EPOCH_WEEKDAY, 7)
 export const weekOf = (d: Day): number => Math.floor((d + EPOCH_WEEKDAY - 1) / 7)
 export const monthOf = (d: Day): number => asDate(d).getUTCMonth()
 export const yearOf = (d: Day): number => asDate(d).getUTCFullYear()
+/** The day of the month, 1 to 31. */
+export const dateOf = (d: Day): number => asDate(d).getUTCDate()
+export const daysInMonth = (d: Day): number =>
+  new Date(Date.UTC(yearOf(d), monthOf(d) + 1, 0)).getUTCDate()
+/** Months since January 1970, for counting every `n`th month. */
+export const monthIndex = (d: Day): number => (yearOf(d) - 1970) * 12 + monthOf(d)
 export const firstOfMonth = (d: Day): Day => Date.UTC(yearOf(d), monthOf(d), 1) / DAY_MS
 
 /** `Wed 2 Sep` */

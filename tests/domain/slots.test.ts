@@ -4,7 +4,8 @@ import { isSlot, patternFor, slotAfter, slotOnOrBefore } from '../../src/domain/
 import { TODAY, d } from './helpers'
 
 const TUESDAY = 2
-const fortnightlyTuesdays = (ticks: string[]) => patternFor([TUESDAY], 2, ticks.map(d), TODAY)
+const fortnightlyTuesdays = (ticks: string[]) =>
+  patternFor({ days: [TUESDAY] }, 2, ticks.map(d), TODAY)
 
 describe('patternFor', () => {
   it('anchors on the week phase most ticks share, even when the newest tick is off it', () => {
@@ -40,7 +41,7 @@ describe('patternFor', () => {
 
 describe('slots across a week boundary', () => {
   /** Sundays and Mondays, fortnightly, on the week of Monday 5 October. */
-  const p = patternFor([0, 1], 2, [d('2026-10-05')], TODAY)
+  const p = patternFor({ days: [0, 1] }, 2, [d('2026-10-05')], TODAY)
 
   it('counts Sunday as the end of the Monday-start week', () => {
     expect(toIso(slotAfter(p, d('2026-10-05')))).toBe('2026-10-11')

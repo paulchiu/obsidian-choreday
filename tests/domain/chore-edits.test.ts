@@ -143,6 +143,72 @@ describe('applyChoreEdits on days', () => {
   })
 })
 
+describe('applyChoreEdits on a day of the month', () => {
+  const rent = chore({
+    every: { n: 1, unit: 'm' },
+    schedule: { anchor: 'calendar', dayOfMonth: 15 },
+  })
+  const note = (...lines: string[]) => ['---', ...lines, '---', ''].join('\n')
+
+  it('writes the anchor and day of the month for a new monthly chore', () => {
+    expect(newChoreEdits(rent)).toEqual({
+      type: 'chore',
+      every: '1m',
+      anchor: 'calendar',
+      day_of_month: 15,
+      done: [],
+    })
+  })
+
+  it('rewrites only the day of the month when the day changes', () => {
+    const text = note(
+      'type: chore',
+      'every: 1m',
+      'anchor: calendar',
+      'day_of_month: 15',
+      'done: []',
+    )
+    expect(
+      applyChoreEdits(text, rent, { ...rent, schedule: { anchor: 'calendar', dayOfMonth: 1 } }),
+    ).toBe(note('type: chore', 'every: 1m', 'anchor: calendar', 'day_of_month: 1', 'done: []'))
+  })
+
+  it('swaps days for a day of the month when a weekly chore becomes monthly', () => {
+    const bins = chore({ every: { n: 1, unit: 'w' }, schedule: { anchor: 'calendar', days: [4] } })
+    const text = note(
+      'type: chore',
+      'every: 1w',
+      'anchor: calendar',
+      'days: [thursday]',
+      'done: []',
+    )
+    expect(applyChoreEdits(text, bins, rent)).toBe(
+      note('type: chore', 'every: 1m', 'anchor: calendar', 'day_of_month: 15', 'done: []'),
+    )
+  })
+
+  it('drops the day of the month when switching back to after last done', () => {
+    const text = note(
+      'type: chore',
+      'every: 1m',
+      'anchor: calendar',
+      'day_of_month: 15',
+      'done: []',
+    )
+    expect(applyChoreEdits(text, rent, { ...rent, schedule: { anchor: 'done' } })).toBe(
+      note('type: chore', 'every: 1m', 'anchor: done', 'done: []'),
+    )
+  })
+
+  it('puts back the old day of the month on undo', () => {
+    const moved: Chore = { ...rent, schedule: { anchor: 'calendar', dayOfMonth: 1 } }
+    expect(revertWrite(moved, rent, moved)?.schedule).toEqual({
+      anchor: 'calendar',
+      dayOfMonth: 15,
+    })
+  })
+})
+
 describe('applyChoreEdits on early', () => {
   const note = (...lines: string[]) => ['---', ...lines, '---', ''].join('\n')
   const bike = chore({

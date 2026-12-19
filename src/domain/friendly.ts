@@ -1,4 +1,4 @@
-import type { Chore } from './chore'
+import { scheduleDayOfMonth, scheduleDays, type Chore } from './chore'
 import {
   MONDAY_FIRST,
   MONTHS,
@@ -106,10 +106,20 @@ function daysText(days: readonly number[], weekly: boolean): string {
   return andList(MONDAY_FIRST.filter((d) => days.includes(d)).map(shortDay))
 }
 
+/** `1st`, `2nd`, `11th`, `23rd`. */
+const ordinal = (n: number): string => {
+  const teen = Math.floor(n / 10) % 10 === 1
+  const suffix = teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
+  return `${n}${suffix}`
+}
+
 export function everyText(c: Chore): string {
   const { n, unit } = c.every
+  const date = scheduleDayOfMonth(c.schedule)
+  if (date !== undefined)
+    return `${n === 1 ? 'every month' : `every ${n} months`} on the ${ordinal(date)}`
   if (c.schedule.anchor === 'calendar') {
-    const { days } = c.schedule
+    const days = scheduleDays(c.schedule)
     if (n === 1) return `every ${daysText(days, true)}`
     return days.length === 7
       ? `every day, every ${n} weeks`
@@ -136,10 +146,16 @@ export function summaryText(
 
   const parts: string[] = []
   if (c.schedule.anchor === 'calendar') {
-    const { days } = c.schedule
+    const days = scheduleDays(c.schedule)
+    const monthly = scheduleDayOfMonth(c.schedule) !== undefined
     const recent = x.slots.slice(-(days.length === 1 ? 7 : 12))
     const hits = recent.filter((s) => s.outcome === 'done').length
-    const slotNoun = days.length === 1 ? `${WEEKDAYS[days[0]!]!}s` : 'scheduled days'
+    const slotNoun =
+      monthly && c.every.n === 1
+        ? 'months'
+        : days.length === 1
+          ? `${WEEKDAYS[days[0]!]!}s`
+          : 'scheduled days'
     parts.push(`${hits} of the last ${recent.length} ${slotNoun}`)
   } else {
     const oldest = Math.min(...c.done)

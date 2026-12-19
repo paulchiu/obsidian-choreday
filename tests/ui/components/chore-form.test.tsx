@@ -26,6 +26,7 @@ beforeEach(() => {
     unit: vi.fn(),
     anchor: vi.fn(),
     days: vi.fn(),
+    dayOfMonth: vi.fn(),
     cancel: vi.fn(),
     save: vi.fn(),
   }
@@ -43,6 +44,7 @@ function form(
     <ChoreForm
       draft={{ chore: c }}
       everyText={everyText}
+      dayOfMonthText=""
       itemText=""
       perTurnText="1"
       original={original}

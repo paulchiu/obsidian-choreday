@@ -89,6 +89,80 @@ exports[`ChoreModal > draws the edit form as setting rows with the chore filled 
         "Save""
 `;
 
+exports[`ChoreModal on a day of the month > draws the day of month row for a monthly chore on set days 1`] = `
+"div.setting-item.cd-month-day-setting[tabindex=-1]
+  div.setting-item-info
+    div.setting-item-name
+      "Day of month"
+    div.setting-item-description
+      "Shorter months use their last day."
+  div.setting-item-control
+    input.cd-month-day-n[aria-label=Day of month][max=31][min=1][spellcheck=false][type=number]
+    div.cd-month-days
+      button.cd-chip[aria-pressed=false][type=button]
+        "1"
+      button.cd-chip[aria-pressed=false][type=button]
+        "2"
+      button.cd-chip[aria-pressed=false][type=button]
+        "3"
+      button.cd-chip[aria-pressed=false][type=button]
+        "4"
+      button.cd-chip[aria-pressed=false][type=button]
+        "5"
+      button.cd-chip[aria-pressed=false][type=button]
+        "6"
+      button.cd-chip[aria-pressed=false][type=button]
+        "7"
+      button.cd-chip[aria-pressed=false][type=button]
+        "8"
+      button.cd-chip[aria-pressed=false][type=button]
+        "9"
+      button.cd-chip[aria-pressed=false][type=button]
+        "10"
+      button.cd-chip[aria-pressed=false][type=button]
+        "11"
+      button.cd-chip[aria-pressed=false][type=button]
+        "12"
+      button.cd-chip[aria-pressed=false][type=button]
+        "13"
+      button.cd-chip[aria-pressed=false][type=button]
+        "14"
+      button.cd-chip.is-on[aria-pressed=true][type=button]
+        "15"
+      button.cd-chip[aria-pressed=false][type=button]
+        "16"
+      button.cd-chip[aria-pressed=false][type=button]
+        "17"
+      button.cd-chip[aria-pressed=false][type=button]
+        "18"
+      button.cd-chip[aria-pressed=false][type=button]
+        "19"
+      button.cd-chip[aria-pressed=false][type=button]
+        "20"
+      button.cd-chip[aria-pressed=false][type=button]
+        "21"
+      button.cd-chip[aria-pressed=false][type=button]
+        "22"
+      button.cd-chip[aria-pressed=false][type=button]
+        "23"
+      button.cd-chip[aria-pressed=false][type=button]
+        "24"
+      button.cd-chip[aria-pressed=false][type=button]
+        "25"
+      button.cd-chip[aria-pressed=false][type=button]
+        "26"
+      button.cd-chip[aria-pressed=false][type=button]
+        "27"
+      button.cd-chip[aria-pressed=false][type=button]
+        "28"
+      button.cd-chip[aria-pressed=false][type=button]
+        "29"
+      button.cd-chip[aria-pressed=false][type=button]
+        "30"
+      button.cd-chip[aria-pressed=false][type=button]
+        "31""
+`;
+
 exports[`DateModal > draws a date row and the buttons, set to the initial day 1`] = `
 "div
   div.setting-item[tabindex=-1]

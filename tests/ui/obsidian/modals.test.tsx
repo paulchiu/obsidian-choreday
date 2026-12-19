@@ -122,8 +122,8 @@ describe('ChoreModal', () => {
     })
   })
 
-  it('shows every 1 weeks once set days are picked on a monthly chore', () => {
-    const { el } = openChore(chore({ every: { n: 3, unit: 'm' } }))
+  it('shows every 1 weeks once set days are picked on a yearly chore', () => {
+    const { el } = openChore(chore({ every: { n: 3, unit: 'y' } }))
     enter(selects(el, 'Schedule')[0]!, 'calendar')
     expect({ n: input(el, 'Every').value, unit: selects(el, 'Every')[0]!.value }).toEqual({
       n: '1',
@@ -244,6 +244,89 @@ describe('ChoreModal', () => {
     expect(close).toHaveBeenCalledOnce()
     expect(onSave).not.toHaveBeenCalled()
     expect(el.childNodes).toHaveLength(0)
+  })
+})
+
+describe('ChoreModal on a day of the month', () => {
+  const rent = chore({
+    every: { n: 1, unit: 'm' },
+    schedule: { anchor: 'calendar', dayOfMonth: 15 },
+  })
+  const picked = (el: HTMLElement): string[] =>
+    Array.from(
+      row(el, 'Day of month').querySelectorAll('[aria-pressed=true]'),
+      (b) => b.textContent ?? '',
+    )
+
+  async function saved(el: HTMLElement, onSave: ReturnType<typeof openChore>['onSave']) {
+    button(el, 'Save').click()
+    await settle()
+    return onSave.mock.calls[0]?.[0].schedule
+  }
+
+  it('draws the day of month row for a monthly chore on set days', () => {
+    const { el } = openChore(rent)
+    expect({ typed: input(el, 'Day of month').value, picked: picked(el) }).toEqual({
+      typed: '15',
+      picked: ['15'],
+    })
+    expect(el.querySelector('.cd-day-setting')).toBeNull()
+    expect(outline(row(el, 'Day of month'))).toMatchSnapshot()
+  })
+
+  it('keeps a monthly chore in months, on the 1st, when set days are picked', () => {
+    const { el } = openChore(chore({ every: { n: 3, unit: 'm' } }))
+    enter(selects(el, 'Schedule')[0]!, 'calendar')
+    expect({
+      n: input(el, 'Every').value,
+      unit: selects(el, 'Every')[0]!.value,
+      typed: input(el, 'Day of month').value,
+    }).toEqual({ n: '3', unit: 'm', typed: '1' })
+  })
+
+  it('saves the day typed into the field', async () => {
+    const { el, onSave } = openChore(rent)
+    enter(input(el, 'Day of month'), '28')
+    expect(picked(el)).toEqual(['28'])
+    expect(await saved(el, onSave)).toEqual({ anchor: 'calendar', dayOfMonth: 28 })
+  })
+
+  it('saves the day picked in the grid and shows it in the field', async () => {
+    const { el, onSave } = openChore(rent)
+    button(el, '3').click()
+    expect(input(el, 'Day of month').value).toBe('3')
+    expect(await saved(el, onSave)).toEqual({ anchor: 'calendar', dayOfMonth: 3 })
+  })
+
+  it.each(['0', '2.5', '32'])('keeps the last good day when %s is typed', async (typed) => {
+    const { el, onSave } = openChore(rent)
+    enter(input(el, 'Day of month'), typed)
+    expect(picked(el)).toEqual(['15'])
+    expect(await saved(el, onSave)).toEqual({ anchor: 'calendar', dayOfMonth: 15 })
+  })
+
+  it('shows the saved day again when the field is left holding something that is not one', () => {
+    const { el } = openChore(rent)
+    enter(input(el, 'Day of month'), '0')
+    input(el, 'Day of month').dispatchEvent(new FocusEvent('blur'))
+    expect(input(el, 'Day of month').value).toBe('15')
+  })
+
+  it('brings the day back when Every leaves months and returns', async () => {
+    const { el, onSave } = openChore(rent)
+    enter(selects(el, 'Every')[0]!, 'w')
+    expect(el.querySelector('.cd-month-day-setting')).toBeNull()
+    enter(selects(el, 'Every')[0]!, 'm')
+    expect(input(el, 'Day of month').value).toBe('15')
+    expect(await saved(el, onSave)).toEqual({ anchor: 'calendar', dayOfMonth: 15 })
+  })
+
+  it('keeps the last good day while the field holds something that is not one', async () => {
+    const { el, onSave } = openChore(rent)
+    enter(input(el, 'Day of month'), '')
+    expect(input(el, 'Day of month').value).toBe('')
+    enter(input(el, 'Day of month'), '45')
+    expect(await saved(el, onSave)).toEqual({ anchor: 'calendar', dayOfMonth: 15 })
   })
 })
 

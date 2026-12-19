@@ -1,4 +1,4 @@
-import type { Chore } from './chore'
+import { slotsPerInterval, type CalendarOn, type Chore, type Schedule } from './chore'
 import { weekday, type Day } from './day'
 import { holidayDays, onHoliday, pausedDue, type Holiday } from './holiday'
 import { nextTurn } from './rotation'
@@ -60,13 +60,13 @@ function openingSlot(pattern: SlotPattern, oldest: Day, early: boolean): Day {
  */
 function calendarDue(
   c: Chore,
-  days: readonly number[],
+  on: CalendarOn,
   today: Day,
   early: boolean,
   holidays: readonly Holiday[],
 ): CalendarDue {
   const ticks = [...new Set([...c.done, ...c.skipped])].sort((a, b) => a - b)
-  const pattern = patternFor(days, c.every.n, ticks, today)
+  const pattern = patternFor(on, c.every.n, ticks, today)
   /** The first slot after `d` that isn't on holiday. */
   const next = (d: Day): Day => {
     let s = slotAfter(pattern, d)
@@ -118,7 +118,7 @@ function calendarDue(
 }
 
 /** Average days between a calendar chore's slots. */
-const slotGap = (every: Every, days: readonly number[]): number => intervalDays(every) / days.length
+const slotGap = (every: Every, s: Schedule): number => intervalDays(every) / slotsPerInterval(s)
 
 /**
  * Everything the views show about a chore, computed from its stored facts. `earlyTicks` sets whether a
@@ -138,7 +138,7 @@ export function derive(
   const { schedule } = c
   const { due, slots, following } =
     schedule.anchor === 'calendar'
-      ? calendarDue(c, schedule.days, today, c.early ?? earlyTicks, holidays)
+      ? calendarDue(c, schedule, today, c.early ?? earlyTicks, holidays)
       : {
           due:
             base === undefined ? today : pausedDue(holidays, base, step(base, c.every, 1), today),
@@ -149,7 +149,7 @@ export function derive(
     base === undefined
       ? Infinity
       : schedule.anchor === 'calendar'
-        ? 1 + (today - due) / slotGap(c.every, schedule.days)
+        ? 1 + (today - due) / slotGap(c.every, schedule)
         : (today - base - holidayDays(holidays, base, today)) / intervalDays(c.every)
   const snoozed = c.snoozedUntil !== undefined && c.snoozedUntil > today
   const group: Group = snoozed

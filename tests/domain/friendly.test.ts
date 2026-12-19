@@ -111,6 +111,33 @@ describe('everyText on set days', () => {
   })
 })
 
+describe('everyText on a day of the month', () => {
+  const monthly = (n: number, date: number) =>
+    everyText(
+      chore({ every: { n, unit: 'm' }, schedule: { anchor: 'calendar', dayOfMonth: date } }),
+    )
+
+  it('names the day as an ordinal', () => {
+    expect([monthly(1, 15), monthly(3, 15), monthly(1, 1), monthly(1, 22), monthly(1, 23)]).toEqual(
+      [
+        'every month on the 15th',
+        'every 3 months on the 15th',
+        'every month on the 1st',
+        'every month on the 22nd',
+        'every month on the 23rd',
+      ],
+    )
+  })
+
+  it('uses th for the teens', () => {
+    expect([monthly(1, 11), monthly(1, 12), monthly(1, 13)]).toEqual([
+      'every month on the 11th',
+      'every month on the 12th',
+      'every month on the 13th',
+    ])
+  })
+})
+
 describe('summaryText', () => {
   const summary = (c: Chore) => summaryText(c, derive(c, TODAY), TODAY)
 
@@ -164,6 +191,36 @@ describe('summaryText', () => {
       done: [d('2026-10-09'), d('2026-10-05'), d('2026-09-30'), d('2026-09-28')],
     })
     expect(summary(gym)).toBe('4 of the last 6 scheduled days')
+  })
+
+  it('counts kept months for a chore on a day of the month', () => {
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      done: [d('2026-09-15'), d('2026-07-16')],
+    })
+    expect(summary(rent)).toBe('2 of the last 3 months')
+  })
+
+  it('counts the last twelve months for a chore on a day of the month', () => {
+    const paid = Array.from({ length: 13 }, (_, i) =>
+      d(`${i < 4 ? 2025 : 2026}-${String(((i + 8) % 12) + 1).padStart(2, '0')}-15`),
+    )
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      done: paid,
+    })
+    expect(summary(rent)).toBe('12 of the last 12 months')
+  })
+
+  it('counts scheduled days for a chore on a day of every few months', () => {
+    const filter = chore({
+      every: { n: 3, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      done: [d('2026-09-15'), d('2026-03-15')],
+    })
+    expect(summary(filter)).toBe('2 of the last 3 scheduled days')
   })
 
   it('leads with a fresh skip', () => {

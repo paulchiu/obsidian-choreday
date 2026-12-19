@@ -3,6 +3,7 @@ import { withAnchor, withEdit, withRotating, withUnit } from '../../src/domain/c
 import { chore } from './helpers'
 
 const bins = chore({ every: { n: 1, unit: 'w' }, schedule: { anchor: 'calendar', days: [2] } })
+const rent = chore({ every: { n: 1, unit: 'm' }, schedule: { anchor: 'calendar', dayOfMonth: 15 } })
 const mondaysAndThursdays = chore({
   every: { n: 2, unit: 'w' },
   schedule: { anchor: 'calendar', days: [1, 4] },
@@ -30,15 +31,45 @@ describe('withUnit', () => {
   })
 })
 
+describe('withUnit on a day of the month', () => {
+  it('turns a set day of the month into after last done when the unit leaves months', () => {
+    expect(withUnit({ chore: rent }, 'w').chore).toEqual(chore({ every: { n: 1, unit: 'w' } }))
+  })
+
+  it('brings back the set day of the month when the unit returns to months', () => {
+    expect(withUnit(withUnit({ chore: rent }, 'w'), 'm').chore).toEqual(rent)
+  })
+
+  it('keeps set weekdays and a set day of the month apart while switching between weeks and months', () => {
+    const weekly = withAnchor(withUnit({ chore: rent }, 'w'), 'calendar')
+    const fridays = withEdit(weekly, { schedule: { anchor: 'calendar', days: [5] } })
+    const monthly = withUnit(fridays, 'm')
+    expect(monthly.chore.schedule).toEqual({ anchor: 'calendar', dayOfMonth: 15 })
+    expect(withUnit(monthly, 'w').chore.schedule).toEqual({ anchor: 'calendar', days: [5] })
+  })
+})
+
 describe('withAnchor', () => {
-  it('puts a monthly chore on Tuesdays every week when set days are picked', () => {
-    const monthly = chore({ every: { n: 3, unit: 'm' } })
-    expect(withAnchor({ chore: monthly }, 'calendar').chore).toEqual(bins)
+  it('puts a yearly chore on Tuesdays every week when set days are picked', () => {
+    const yearly = chore({ every: { n: 3, unit: 'y' } })
+    expect(withAnchor({ chore: yearly }, 'calendar').chore).toEqual(bins)
+  })
+
+  it('puts a monthly chore on the 1st of its months when set days are picked', () => {
+    const quarterly = chore({ every: { n: 3, unit: 'm' } })
+    expect(withAnchor({ chore: quarterly }, 'calendar').chore).toEqual(
+      chore({ every: { n: 3, unit: 'm' }, schedule: { anchor: 'calendar', dayOfMonth: 1 } }),
+    )
   })
 
   it('brings back the set days and interval the chore had before its unit left weeks', () => {
-    const monthly = withUnit({ chore: mondaysAndThursdays }, 'm')
-    expect(withAnchor(monthly, 'calendar').chore).toEqual(mondaysAndThursdays)
+    const daily = withUnit({ chore: mondaysAndThursdays }, 'd')
+    expect(withAnchor(daily, 'calendar').chore).toEqual(mondaysAndThursdays)
+  })
+
+  it('brings back the day of the month a monthly chore had before its unit left months', () => {
+    const yearly = withUnit({ chore: rent }, 'y')
+    expect(withUnit(yearly, 'm').chore).toEqual(rent)
   })
 
   it('keeps a weekly interval when set days are picked', () => {

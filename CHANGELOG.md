@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Added
 
+- A chore in months can fall on a set day of the month (`anchor: calendar`, `day_of_month: 15`). In the chore form, On set days on a monthly chore shows a Day of month row where you type the day or pick it from a grid. A day past the end of a shorter month falls on its last day.
+
 ### Changed
 
 ### Fixed

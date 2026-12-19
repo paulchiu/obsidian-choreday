@@ -9,12 +9,27 @@ export type Anchor = (typeof ANCHORS)[number]
 
 export const isAnchor = (v: unknown): v is Anchor => ANCHORS.some((a) => a === v)
 
-/** Weekdays are 0 = Sunday, ascending; only a calendar chore has them. */
-export type Schedule = { anchor: 'done' } | { anchor: 'calendar'; days: readonly number[] }
+/**
+ * What a calendar chore falls on: `days` (0 = Sunday, ascending) when it repeats in weeks, or
+ * `dayOfMonth` when in months, which a shorter month moves to its last day.
+ */
+export type CalendarOn = { days: readonly number[] } | { dayOfMonth: number }
 
-/** The weekdays a chore is set for, none when it counts from the last done date. */
+export type Schedule = { anchor: 'done' } | ({ anchor: 'calendar' } & CalendarOn)
+
+export const isDayOfMonth = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 31
+
+/** A calendar chore's slots per interval: one per weekday, or one a month; one for any other chore. */
+export const slotsPerInterval = (s: Schedule): number => ('days' in s ? s.days.length : 1)
+
+/** The weekdays a chore is set for, none when it counts from the last done date or is monthly. */
 export const scheduleDays = (s: Schedule): readonly number[] =>
-  s.anchor === 'calendar' ? s.days : []
+  s.anchor === 'calendar' && 'days' in s ? s.days : []
+
+/** The day of the month a monthly calendar chore falls on. */
+export const scheduleDayOfMonth = (s: Schedule): number | undefined =>
+  s.anchor === 'calendar' && 'dayOfMonth' in s ? s.dayOfMonth : undefined
 
 export interface Chore {
   /** Vault path of the chore note; the identity of a chore. */
@@ -105,6 +120,34 @@ function parseDays(value: unknown, warnings: string[]): number[] | undefined {
   return days.length ? [...new Set(days)].sort((a, b) => a - b) : undefined
 }
 
+function parseDayOfMonth(value: unknown, warnings: string[]): number | undefined {
+  if (value === undefined || isDayOfMonth(value)) return value
+  warnings.push(`day_of_month should be a whole number from 1 to 31, not ${show(value)}`)
+  return undefined
+}
+
+/** A calendar chore's schedule: weekdays when it repeats in weeks, a day of the month when in months. */
+function calendarSchedule(every: Every, fm: Record<string, unknown>, warnings: string[]): Schedule {
+  const fallback = 'so this one counts from the last done date'
+  if (every.unit === 'm') {
+    const dayOfMonth = parseDayOfMonth(fm.day_of_month, warnings)
+    if (dayOfMonth !== undefined) return { anchor: 'calendar', dayOfMonth }
+    if (fm.day_of_month === undefined)
+      warnings.push(
+        `calendar chores in months need a day_of_month, such as day_of_month: 15, ${fallback}`,
+      )
+    return { anchor: 'done' }
+  }
+  if (every.unit !== 'w') {
+    warnings.push(`calendar chores repeat in weeks or months, ${fallback}`)
+    return { anchor: 'done' }
+  }
+  const days = fm.days !== undefined ? parseDays(fm.days, warnings) : parseDay(fm.day, warnings)
+  if (days !== undefined) return { anchor: 'calendar', days }
+  warnings.push(`calendar chores need a day, ${fallback}`)
+  return { anchor: 'done' }
+}
+
 function parseRotation(fm: Record<string, unknown>, warnings: string[]): Rotation | undefined {
   const listed = Array.isArray(fm.rotate) ? (fm.rotate as unknown[]) : [fm.rotate]
   const listedItems = listed
@@ -144,21 +187,14 @@ export function parseChore(path: string, name: string, fm: Record<string, unknow
   const warnings: string[] = []
   const anchor: Anchor = isAnchor(fm.anchor)
     ? fm.anchor
-    : fm.anchor === undefined && (fm.days ?? fm.day) !== undefined
+    : fm.anchor === undefined && (fm.days ?? fm.day ?? fm.day_of_month) !== undefined
       ? 'calendar'
       : 'done'
   if (fm.anchor !== undefined && !isAnchor(fm.anchor))
     warnings.push(`anchor should be done or calendar, not ${show(fm.anchor)}`)
 
-  const days = fm.days !== undefined ? parseDays(fm.days, warnings) : parseDay(fm.day, warnings)
-  let schedule: Schedule = { anchor: 'done' }
-  if (anchor === 'calendar') {
-    if (days === undefined)
-      warnings.push('calendar chores need a day, so this one counts from the last done date')
-    else if (every.unit !== 'w')
-      warnings.push('calendar chores repeat in weeks, so this one counts from the last done date')
-    else schedule = { anchor, days }
-  }
+  const schedule: Schedule =
+    anchor === 'calendar' ? calendarSchedule(every, fm, warnings) : { anchor: 'done' }
 
   let keep: number | undefined
   if (fm.keep !== undefined) {

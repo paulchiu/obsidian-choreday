@@ -1,8 +1,9 @@
 import { App, Modal } from 'obsidian'
 import { render } from 'preact'
-import type { Chore } from '../../domain/chore'
+import { scheduleDayOfMonth, type Chore } from '../../domain/chore'
 import {
   blankChore,
+  dayOfMonthFromText,
   wholeCount,
   withAnchor,
   withEdit,
@@ -73,6 +74,8 @@ export class ChoreModal extends Modal {
    * cleared to retype is not clobbered.
    */
   private everyText: string
+  /** The Day of month field's text, kept like `everyText`. */
+  private dayOfMonthText: string
   /** The Add field and Per turn as typed, so a cleared field survives a redraw. */
   private itemText = ''
   private perTurnText: string
@@ -104,6 +107,13 @@ export class ChoreModal extends Modal {
     unit: (u) => this.setDraft(withUnit(this.draft, u)),
     anchor: (a) => this.setDraft(withAnchor(this.draft, a)),
     days: (days) => this.setDraft(withEdit(this.draft, { schedule: { anchor: 'calendar', days } })),
+    dayOfMonth: (text) => {
+      this.dayOfMonthText = text
+      const date = dayOfMonthFromText(text)
+      if (date === undefined) this.draw()
+      else
+        this.setDraft(withEdit(this.draft, { schedule: { anchor: 'calendar', dayOfMonth: date } }))
+    },
     cancel: () => this.close(),
     save: () => void this.save(),
   }
@@ -120,6 +130,7 @@ export class ChoreModal extends Modal {
     super(app)
     this.draft = { chore: original ? structuredClone(original) : blankChore() }
     this.everyText = String(this.draft.chore.every.n)
+    this.dayOfMonthText = String(scheduleDayOfMonth(this.draft.chore.schedule) ?? '')
     this.perTurnText = String(this.draft.chore.rotation?.perTurn ?? 1)
   }
 
@@ -150,6 +161,9 @@ export class ChoreModal extends Modal {
   }
 
   private setDraft(next: ChoreDraft): void {
+    const date = scheduleDayOfMonth(next.chore.schedule)
+    if (date !== undefined && date !== scheduleDayOfMonth(this.draft.chore.schedule))
+      this.dayOfMonthText = String(date)
     this.draft = next
     if (wholeCount(this.everyText) !== next.chore.every.n)
       this.everyText = String(next.chore.every.n)
@@ -162,6 +176,7 @@ export class ChoreModal extends Modal {
         <ChoreForm
           draft={this.draft}
           everyText={this.everyText}
+          dayOfMonthText={this.dayOfMonthText}
           itemText={this.itemText}
           perTurnText={this.perTurnText}
           original={this.original}
