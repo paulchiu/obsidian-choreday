@@ -32,6 +32,7 @@ export interface ChoreFormHandlers {
   days(days: readonly number[]): void
   /** The Day of month field as typed, or a day picked in its grid. */
   dayOfMonth(text: string): void
+  dueOnHoliday(on: boolean): void
   cancel(): void
   save(): void
 }
@@ -121,6 +122,15 @@ export function ChoreForm({
           text={dayOfMonthText}
           disabled={saving}
           pick={(text) => on.dayOfMonth(text)}
+        />
+      )}
+      {c.schedule.anchor === 'calendar' && (
+        <Switch
+          name="Due on holiday"
+          desc="Keep falling due on its days while you're away."
+          on={c.dueOnHoliday === true}
+          disabled={saving}
+          flip={() => on.dueOnHoliday(c.dueOnHoliday !== true)}
         />
       )}
       <Switch

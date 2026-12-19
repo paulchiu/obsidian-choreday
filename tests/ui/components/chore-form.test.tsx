@@ -27,6 +27,7 @@ beforeEach(() => {
     anchor: vi.fn(),
     days: vi.fn(),
     dayOfMonth: vi.fn(),
+    dueOnHoliday: vi.fn(),
     cancel: vi.fn(),
     save: vi.fn(),
   }
@@ -122,7 +123,7 @@ describe('ChoreForm controls', () => {
         (i) => i.spellcheck,
       ),
     }).toEqual({
-      rows: ['-1', '-1', '-1', '-1', '-1', '-1'],
+      rows: ['-1', '-1', '-1', '-1', '-1', '-1', '-1'],
       spellcheck: [false, false],
     })
   })

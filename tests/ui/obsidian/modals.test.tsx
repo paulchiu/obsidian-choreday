@@ -964,6 +964,41 @@ describe('ChoreModal rotation', () => {
   })
 })
 
+describe('ChoreModal due on holiday', () => {
+  const NAME = 'Due on holiday'
+  const has = (el: HTMLElement): boolean =>
+    Array.from(el.querySelectorAll('.setting-item-name')).some((n) => n.textContent === NAME)
+  const flip = (el: HTMLElement): void => control<HTMLElement>(el, NAME, '[role=switch]').click()
+
+  it('offers the switch for a chore on set days, saying what it does', () => {
+    const { el } = openChore(bins)
+    expect(row(el, NAME).querySelector('.setting-item-description')?.textContent).toBe(
+      "Keep falling due on its days while you're away.",
+    )
+  })
+
+  it('leaves the switch out for a chore counted from its last done date', () => {
+    expect(has(openChore(kettle).el)).toBe(false)
+  })
+
+  it('writes due_on_holiday when turned on and saved', async () => {
+    const { el, onSave } = openChore(bins)
+    flip(el)
+    button(el, 'Save').click()
+    await settle()
+    expect(choreEdits(bins, onSave.mock.calls[0]![0])).toEqual({ due_on_holiday: true })
+  })
+
+  it('removes due_on_holiday when turned off and saved', async () => {
+    const kept = { ...bins, dueOnHoliday: true }
+    const { el, onSave } = openChore(kept)
+    flip(el)
+    button(el, 'Save').click()
+    await settle()
+    expect(choreEdits(kept, onSave.mock.calls[0]![0])).toEqual({ due_on_holiday: null })
+  })
+})
+
 describe('DateModal', () => {
   /** Opens the date picker on 12 October, recording what it picks. */
   function openDate() {
