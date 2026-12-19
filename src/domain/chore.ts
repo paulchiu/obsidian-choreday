@@ -9,12 +9,22 @@ export type Anchor = (typeof ANCHORS)[number]
 
 export const isAnchor = (v: unknown): v is Anchor => ANCHORS.some((a) => a === v)
 
-/** Weekdays are 0 = Sunday, ascending; only a calendar chore has them. */
-export type Schedule = { anchor: 'done' } | { anchor: 'calendar'; days: readonly number[] }
+/**
+ * A weekly calendar chore falls on `days` (0 = Sunday, ascending); a monthly one on `date`, its day
+ * of the month, or the month's last day when the month is shorter.
+ */
+export type Schedule =
+  | { anchor: 'done' }
+  | { anchor: 'calendar'; days: readonly number[] }
+  | { anchor: 'calendar'; date: number }
 
-/** The weekdays a chore is set for, none when it counts from the last done date. */
+/** The weekdays a chore is set for, none when it counts from the last done date or is monthly. */
 export const scheduleDays = (s: Schedule): readonly number[] =>
-  s.anchor === 'calendar' ? s.days : []
+  s.anchor === 'calendar' && 'days' in s ? s.days : []
+
+/** The day of the month a monthly calendar chore falls on. */
+export const scheduleDate = (s: Schedule): number | undefined =>
+  s.anchor === 'calendar' && 'date' in s ? s.date : undefined
 
 export interface Chore {
   /** Vault path of the chore note; the identity of a chore. */
@@ -105,6 +115,32 @@ function parseDays(value: unknown, warnings: string[]): number[] | undefined {
   return days.length ? [...new Set(days)].sort((a, b) => a - b) : undefined
 }
 
+function parseDate(value: unknown, warnings: string[]): number | undefined {
+  if (value === undefined) return undefined
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31)
+    return value
+  warnings.push(`date should be a day of the month from 1 to 31, not ${show(value)}`)
+  return undefined
+}
+
+/** A calendar chore's schedule: weekdays when it repeats in weeks, a date when in months. */
+function calendarSchedule(every: Every, fm: Record<string, unknown>, warnings: string[]): Schedule {
+  const fallback = 'so this one counts from the last done date'
+  if (every.unit === 'm') {
+    const date = parseDate(fm.date, warnings)
+    if (date !== undefined) return { anchor: 'calendar', date }
+    if (fm.date === undefined)
+      warnings.push(`calendar chores in months need a date, such as date: 15, ${fallback}`)
+    return { anchor: 'done' }
+  }
+  const days = fm.days !== undefined ? parseDays(fm.days, warnings) : parseDay(fm.day, warnings)
+  if (days === undefined) warnings.push(`calendar chores need a day, ${fallback}`)
+  else if (every.unit !== 'w')
+    warnings.push(`calendar chores repeat in weeks or months, ${fallback}`)
+  else return { anchor: 'calendar', days }
+  return { anchor: 'done' }
+}
+
 function parseRotation(fm: Record<string, unknown>, warnings: string[]): Rotation | undefined {
   const listed = Array.isArray(fm.rotate) ? (fm.rotate as unknown[]) : [fm.rotate]
   const listedItems = listed
@@ -144,21 +180,14 @@ export function parseChore(path: string, name: string, fm: Record<string, unknow
   const warnings: string[] = []
   const anchor: Anchor = isAnchor(fm.anchor)
     ? fm.anchor
-    : fm.anchor === undefined && (fm.days ?? fm.day) !== undefined
+    : fm.anchor === undefined && (fm.days ?? fm.day ?? fm.date) !== undefined
       ? 'calendar'
       : 'done'
   if (fm.anchor !== undefined && !isAnchor(fm.anchor))
     warnings.push(`anchor should be done or calendar, not ${show(fm.anchor)}`)
 
-  const days = fm.days !== undefined ? parseDays(fm.days, warnings) : parseDay(fm.day, warnings)
-  let schedule: Schedule = { anchor: 'done' }
-  if (anchor === 'calendar') {
-    if (days === undefined)
-      warnings.push('calendar chores need a day, so this one counts from the last done date')
-    else if (every.unit !== 'w')
-      warnings.push('calendar chores repeat in weeks, so this one counts from the last done date')
-    else schedule = { anchor, days }
-  }
+  const schedule: Schedule =
+    anchor === 'calendar' ? calendarSchedule(every, fm, warnings) : { anchor: 'done' }
 
   let keep: number | undefined
   if (fm.keep !== undefined) {

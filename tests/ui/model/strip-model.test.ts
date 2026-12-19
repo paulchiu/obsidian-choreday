@@ -41,6 +41,17 @@ describe('stripScale', () => {
     expect(end).toBeCloseTo(Math.max(TODAY, x.due) + (7 / 3) * 0.6 + 1)
   })
 
+  it('looks six months back and a little past the due date for a chore on a day of the month', () => {
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', date: 15 },
+      done: [d('2026-09-15')],
+    })
+    const { start, end } = scale(rent)
+    expect(start).toBe(d('2026-04-06'))
+    expect(end).toBeCloseTo(d('2026-10-15') + 31 * 0.6 + 1)
+  })
+
   it('maps the window onto the width inside the padding', () => {
     const { start, end, px } = scale(kettle, 320)
     expect(px(start)).toBe(STRIP_PAD)

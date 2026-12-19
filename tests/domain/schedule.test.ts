@@ -645,3 +645,34 @@ describe('snoozeOptions', () => {
     expect(labels).toEqual(['Tomorrow', 'Next weekend'])
   })
 })
+
+describe('derive on a day of the month', () => {
+  const rent = chore({ every: { n: 1, unit: 'm' }, schedule: { anchor: 'calendar', date: 15 } })
+  const dueOn = (c: Chore, today = TODAY): string => toIso(derive(c, today).due)
+
+  it('falls due on that day of each month, whatever day it was last done', () => {
+    expect([
+      dueOn(rent),
+      dueOn({ ...rent, done: [d('2026-09-16')] }),
+      dueOn({ ...rent, done: [d('2026-09-28')] }),
+      dueOn({ ...rent, done: [d('2026-08-14')] }),
+    ]).toEqual(['2026-10-15', '2026-10-15', '2026-10-15', '2026-09-15'])
+  })
+
+  it("falls on a short month's last day when the month has no such date", () => {
+    const endOfMonth = { ...rent, schedule: { anchor: 'calendar', date: 31 } } as const
+    expect([
+      dueOn({ ...endOfMonth, done: [d('2027-01-31')] }, d('2027-02-10')),
+      dueOn({ ...endOfMonth, done: [d('2027-02-28')] }, d('2027-03-10')),
+      dueOn({ ...endOfMonth, done: [d('2027-03-31')] }, d('2027-04-10')),
+    ]).toEqual(['2027-02-28', '2027-03-31', '2027-04-30'])
+  })
+
+  it('falls on that day of every few months', () => {
+    const quarterly = { ...rent, every: { n: 3, unit: 'm' } } as const
+    expect([
+      dueOn({ ...quarterly, done: [d('2026-08-15')] }),
+      dueOn({ ...quarterly, done: [d('2026-08-15'), d('2026-11-15')] }, d('2026-11-20')),
+    ]).toEqual(['2026-11-15', '2027-02-15'])
+  })
+})

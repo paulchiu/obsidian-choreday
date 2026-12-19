@@ -1,5 +1,5 @@
 import type { JSX, RefObject } from 'preact'
-import { isAnchor, scheduleDays, type Anchor, type Chore } from '../../domain/chore'
+import { isAnchor, scheduleDate, type Anchor, type Chore } from '../../domain/chore'
 import type { ChoreDraft } from '../../domain/chore-form'
 import { MONDAY_FIRST, WEEKDAYS, shortDate, type Day } from '../../domain/day'
 import type { Holiday } from '../../domain/holiday'
@@ -30,6 +30,8 @@ export interface ChoreFormHandlers {
   unit(u: Unit): void
   anchor(a: Anchor): void
   days(days: readonly number[]): void
+  /** The Day of month field as typed, or a day picked in its grid. */
+  date(text: string): void
   cancel(): void
   save(): void
 }
@@ -38,6 +40,8 @@ interface ChoreFormProps {
   draft: ChoreDraft
   /** The Every field's text, which can differ from the repeat count while it is being retyped. */
   everyText: string
+  /** The Day of month field as typed. */
+  dateText: string
   /** The Add field and Per turn as typed. */
   itemText: string
   perTurnText: string
@@ -54,6 +58,7 @@ interface ChoreFormProps {
 export function ChoreForm({
   draft,
   everyText,
+  dateText,
   itemText,
   perTurnText,
   original,
@@ -64,6 +69,7 @@ export function ChoreForm({
   on,
 }: ChoreFormProps): JSX.Element {
   const c = draft.chore
+  const date = scheduleDate(c.schedule)
   const rotating = c.rotation !== undefined
   return (
     <>
@@ -106,12 +112,11 @@ export function ChoreForm({
           }}
         />
       </SettingRow>
-      {c.schedule.anchor === 'calendar' && (
-        <DayPicker
-          days={scheduleDays(c.schedule)}
-          disabled={saving}
-          pick={(days) => on.days(days)}
-        />
+      {c.schedule.anchor === 'calendar' && 'days' in c.schedule && (
+        <DayPicker days={c.schedule.days} disabled={saving} pick={(days) => on.days(days)} />
+      )}
+      {date !== undefined && (
+        <DatePicker date={date} text={dateText} disabled={saving} pick={(text) => on.date(text)} />
       )}
       <Switch
         name="Rotate through a list"
@@ -197,6 +202,51 @@ function DayPicker({
             onClick={() => pick(preset.days)}
           >
             {preset.label}
+          </button>
+        ))}
+      </div>
+    </SettingRow>
+  )
+}
+
+const DATES = Array.from({ length: 31 }, (_, i) => i + 1)
+
+/** The Day of month row: a field to type the day in, and a grid of days to pick it from. */
+function DatePicker({
+  date,
+  text,
+  pick,
+  disabled,
+}: {
+  date: number
+  text: string
+  pick: (text: string) => void
+  disabled: boolean
+}): JSX.Element {
+  return (
+    <SettingRow name="Day of month" desc="Shorter months use their last day." cls="cd-date-setting">
+      <input
+        type="number"
+        spellcheck={false}
+        min="1"
+        max="31"
+        class="cd-date-n"
+        aria-label="Day of month"
+        value={text}
+        disabled={disabled}
+        onInput={(e) => pick(e.currentTarget.value)}
+      />
+      <div class="cd-dates">
+        {DATES.map((d) => (
+          <button
+            key={d}
+            type="button"
+            class={d === date ? 'cd-chip is-on' : 'cd-chip'}
+            aria-pressed={d === date}
+            disabled={disabled}
+            onClick={() => pick(String(d))}
+          >
+            {d}
           </button>
         ))}
       </div>

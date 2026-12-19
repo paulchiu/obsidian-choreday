@@ -136,7 +136,7 @@ A chore note looks like this:
 ---
 type: chore
 every: 4w # <n><d|w|m|y>
-anchor: done # done (default) or calendar, with days: [tuesday]
+anchor: done # done (default) or calendar, with days: [tuesday] or date: 15
 keep: 6 # optional per-chore history limit
 early: false # optional, overrides the Early ticks count setting
 snoozed_until: 2026-10-24
@@ -152,13 +152,15 @@ Citric acid, 2 tbsp in a full kettle. Boil, leave 30 min, rinse twice.
 
 Only `type: chore` and `every` are required. The note name is the chore name, and the body of the note is free text for instructions or anything else you want to keep with the chore. Choreday never writes to the note body.
 
-By default, `anchor: done` counts the next due date from the last time you did the chore. For chores tied to the calendar, use `anchor: calendar` with a `days` list and an interval in weeks:
+By default, `anchor: done` counts the next due date from the last time you did the chore. For chores tied to the calendar, use `anchor: calendar` with a `days` list and an interval in weeks, or a `date` and an interval in months:
 
 - Bins every Tuesday: `every: 1w`, `days: [tuesday]`.
 - Gym on Monday, Wednesday, and Friday: `every: 1w`, `days: [monday, wednesday, friday]`.
 - Every second week on Monday and Thursday: `every: 2w`, `days: [monday, thursday]`. Weeks start on Monday, and weeks are loosely counted so you can tick a little late or early and still get completion credit for that turn.
+- Rent on the 15th: `every: 1m`, `date: 15`. A date past the end of a shorter month falls on its last day, so `date: 31` is due on 28 February.
+- Every third month on the 1st: `every: 3m`, `date: 1`.
 
-Three-letter day names (`mon`) work too, and Choreday still reads the older `day: tuesday` property as `days: [tuesday]`. Without an `anchor`, adding either `days` or `day` puts the chore on set calendar days. After missed days, only the latest one is due and earlier ones appear as missed on the history strip, so one tick clears them. With Early ticks count turned on, a tick before the next scheduled day counts for that day: taking the bins out on Monday night covers Tuesday.
+Three-letter day names (`mon`) work too, and Choreday still reads the older `day: tuesday` property as `days: [tuesday]`. Without an `anchor`, adding `days`, `day` or `date` puts the chore on set calendar days. In the chore form, pick On set days as the schedule; a chore in months then shows a Day of month row, where you can type the day or pick it from a grid. After missed days, only the latest one is due and earlier ones appear as missed on the history strip, so one tick clears them. With Early ticks count turned on, a tick before the next scheduled day counts for that day: taking the bins out on Monday night covers Tuesday.
 
 You can edit chore notes by hand or in the view. When Choreday writes to a note, it changes only the lines for keys that changed, so your YAML comments and frontmatter formatting survive. Choreday flags unreadable values on the row for you to fix. A note without a readable `every` appears under Needs fixing at the bottom of the view.
 
@@ -220,7 +222,7 @@ When two chores share a name in different folders, the block lists them instead 
 - History is kept short on purpose (a dozen entries by default), so questions like 'how often did I do this in 2025?' are out of scope.
 - No per-completion notes or record of who did it; an occasional remark belongs in the note body.
 - Changing a chore's interval is not recorded; the history strip redraws at the new interval.
-- Calendar chores repeat in weeks only (every Tuesday, weekdays, every second Sunday). Monthly calendar dates such as 'the 1st of each month' are not supported.
+- Calendar chores repeat in weeks or months. A monthly one falls on one day of the month; rules such as 'the last Friday of the month' are not supported.
 - Long-press for the row menu has only been checked in Obsidian's mobile emulation so far, not on a phone.
 
 ## Development

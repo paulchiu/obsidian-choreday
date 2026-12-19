@@ -77,10 +77,10 @@ describe('parseChore', () => {
     expect(r.ok && r.chore.warnings[0]).toMatch(/need a day/)
   })
 
-  it('falls back to after-last-done when a calendar chore is not in weeks', () => {
-    const r = parse({ every: '1m', anchor: 'calendar', day: 'monday' })
+  it('falls back to after-last-done when a calendar chore is not in weeks or months', () => {
+    const r = parse({ every: '1y', anchor: 'calendar', day: 'monday' })
     expect(r.ok && r.chore.schedule.anchor).toBe('done')
-    expect(r.ok && r.chore.warnings[0]).toMatch(/repeat in weeks/)
+    expect(r.ok && r.chore.warnings[0]).toMatch(/repeat in weeks or months/)
   })
 
   it('reads a per-chore early ticks rule', () => {
@@ -232,5 +232,40 @@ describe('parseChore rotation', () => {
     expect(r.ok && r.chore.warnings).toEqual([
       `per_turn should be a whole number above 0, not ${perTurn}`,
     ])
+  })
+})
+
+describe('parseChore date', () => {
+  const monthly = (fm: Record<string, unknown>) => {
+    const r = parse({ every: '1m', anchor: 'calendar', ...fm })
+    return r.ok ? { schedule: r.chore.schedule, warnings: r.chore.warnings } : r
+  }
+
+  it('reads the day of the month a monthly calendar chore falls on', () => {
+    expect(monthly({ date: 15 })).toEqual({
+      schedule: { anchor: 'calendar', date: 15 },
+      warnings: [],
+    })
+  })
+
+  it('treats a date without an anchor as a calendar chore', () => {
+    const r = parse({ every: '3m', date: 1 })
+    expect(r.ok && r.chore.schedule).toEqual({ anchor: 'calendar', date: 1 })
+  })
+
+  it.each([0, 32, 2.5, 'mid-month'])(
+    'flags date: %o and counts from the last done date',
+    (date) => {
+      expect(monthly({ date })).toEqual({
+        schedule: { anchor: 'done' },
+        warnings: [`date should be a day of the month from 1 to 31, not ${String(date)}`],
+      })
+    },
+  )
+
+  it('falls back to after-last-done when a monthly calendar chore has weekdays, not a date', () => {
+    const r = monthly({ days: ['monday'] })
+    expect(r).toHaveProperty('schedule', { anchor: 'done' })
+    expect(r).toHaveProperty(['warnings', 0], expect.stringMatching(/need a date/))
   })
 })

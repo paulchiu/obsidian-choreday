@@ -111,6 +111,31 @@ describe('everyText on set days', () => {
   })
 })
 
+describe('everyText on a day of the month', () => {
+  const monthly = (n: number, date: number) =>
+    everyText(chore({ every: { n, unit: 'm' }, schedule: { anchor: 'calendar', date } }))
+
+  it('names the day as an ordinal', () => {
+    expect([monthly(1, 15), monthly(3, 15), monthly(1, 1), monthly(1, 22), monthly(1, 23)]).toEqual(
+      [
+        'every month on the 15th',
+        'every 3 months on the 15th',
+        'every month on the 1st',
+        'every month on the 22nd',
+        'every month on the 23rd',
+      ],
+    )
+  })
+
+  it('uses th for the teens', () => {
+    expect([monthly(1, 11), monthly(1, 12), monthly(1, 13)]).toEqual([
+      'every month on the 11th',
+      'every month on the 12th',
+      'every month on the 13th',
+    ])
+  })
+})
+
 describe('summaryText', () => {
   const summary = (c: Chore) => summaryText(c, derive(c, TODAY), TODAY)
 
@@ -164,6 +189,15 @@ describe('summaryText', () => {
       done: [d('2026-10-09'), d('2026-10-05'), d('2026-09-30'), d('2026-09-28')],
     })
     expect(summary(gym)).toBe('4 of the last 6 scheduled days')
+  })
+
+  it('counts kept months for a chore on a day of the month', () => {
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', date: 15 },
+      done: [d('2026-09-15'), d('2026-07-16')],
+    })
+    expect(summary(rent)).toBe('2 of the last 3 months')
   })
 
   it('leads with a fresh skip', () => {

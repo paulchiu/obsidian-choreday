@@ -550,6 +550,7 @@
 }
 
 .cd-modal .cd-every-n,
+.cd-modal .cd-date-n,
 .cd-modal .cd-per-turn {
   width: 4em;
 }
@@ -666,7 +667,8 @@
 .cd-modal .setting-item-control select.dropdown {
   field-sizing: content;
 }
-.cd-day-setting .setting-item-control {
+.cd-day-setting .setting-item-control,
+.cd-date-setting .setting-item-control {
   flex-direction: column;
   align-items: flex-end;
   gap: var(--size-4-2);
@@ -689,6 +691,11 @@
   border-color: var(--interactive-accent);
   color: var(--text-on-accent);
   font-weight: var(--font-semibold);
+}
+.cd-dates {
+  display: grid;
+  grid-template-columns: repeat(7, auto);
+  gap: var(--size-4-1);
 }
 .cd-presets {
   display: flex;

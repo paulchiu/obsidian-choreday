@@ -143,6 +143,54 @@ describe('applyChoreEdits on days', () => {
   })
 })
 
+describe('applyChoreEdits on a day of the month', () => {
+  const rent = chore({ every: { n: 1, unit: 'm' }, schedule: { anchor: 'calendar', date: 15 } })
+  const note = (...lines: string[]) => ['---', ...lines, '---', ''].join('\n')
+
+  it('writes the anchor and date for a new monthly chore', () => {
+    expect(newChoreEdits(rent)).toEqual({
+      type: 'chore',
+      every: '1m',
+      anchor: 'calendar',
+      date: 15,
+      done: [],
+    })
+  })
+
+  it('rewrites only the date when the day changes', () => {
+    const text = note('type: chore', 'every: 1m', 'anchor: calendar', 'date: 15', 'done: []')
+    expect(
+      applyChoreEdits(text, rent, { ...rent, schedule: { anchor: 'calendar', date: 1 } }),
+    ).toBe(note('type: chore', 'every: 1m', 'anchor: calendar', 'date: 1', 'done: []'))
+  })
+
+  it('swaps days for a date when a weekly chore becomes monthly', () => {
+    const bins = chore({ every: { n: 1, unit: 'w' }, schedule: { anchor: 'calendar', days: [4] } })
+    const text = note(
+      'type: chore',
+      'every: 1w',
+      'anchor: calendar',
+      'days: [thursday]',
+      'done: []',
+    )
+    expect(applyChoreEdits(text, bins, rent)).toBe(
+      note('type: chore', 'every: 1m', 'anchor: calendar', 'date: 15', 'done: []'),
+    )
+  })
+
+  it('drops the date when switching back to after last done', () => {
+    const text = note('type: chore', 'every: 1m', 'anchor: calendar', 'date: 15', 'done: []')
+    expect(applyChoreEdits(text, rent, { ...rent, schedule: { anchor: 'done' } })).toBe(
+      note('type: chore', 'every: 1m', 'anchor: done', 'done: []'),
+    )
+  })
+
+  it('puts back the old date on undo', () => {
+    const moved: Chore = { ...rent, schedule: { anchor: 'calendar', date: 1 } }
+    expect(revertWrite(moved, rent, moved)?.schedule).toEqual({ anchor: 'calendar', date: 15 })
+  })
+})
+
 describe('applyChoreEdits on early', () => {
   const note = (...lines: string[]) => ['---', ...lines, '---', ''].join('\n')
   const bike = chore({
