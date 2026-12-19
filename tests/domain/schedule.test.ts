@@ -212,7 +212,7 @@ describe('derive on holiday', () => {
   })
 })
 
-describe('derive for a Thursday chore after a holiday', () => {
+describe('derive for a set-day chore after a holiday', () => {
   /** Done every Thursday up to Thursday 3 December. */
   const bins = chore({
     every: { n: 1, unit: 'w' },
@@ -265,6 +265,16 @@ describe('derive for a Thursday chore after a holiday', () => {
         ['2026-12-10', 'missed'],
         ['2026-12-17', 'done'],
       ])
+    })
+
+    it('counts a Tuesday tick two days before the first Thursday back for the missed one', () => {
+      const tuesday = { ...bins, done: [d('2026-12-15'), ...bins.done] }
+      expect(toIso(derive(tuesday, d('2026-12-15'), true, away).due)).toBe('2026-12-17')
+    })
+
+    it('counts the Wednesday tick for the first Thursday back after a one-day holiday', () => {
+      const oneDay = [{ start: d('2026-12-11'), end: d('2026-12-11') }]
+      expect(toIso(derive(early, d('2026-12-16'), true, oneDay).due)).toBe('2026-12-24')
     })
 
     it('counts the same tick for the missed Thursday when early ticks are off', () => {

@@ -89,7 +89,7 @@ function calendarDue(
     }
     return open
   }
-  /** Whether a tick after `open` is for the slot after it, past a holiday that excused `open`. */
+  /** Whether a tick the day before `back` is for it, past a holiday that excused `open` before it. */
   const isForFirstSlotBack = (t: Day, open: Day, back: Day): boolean =>
     early && holidayDays(holidays, open, t) > 0 && t === back - 1 && isFor(t, back)
   let due = ticks[0] === undefined ? next(today - 1) : openingSlot(pattern, ticks[0], early)
