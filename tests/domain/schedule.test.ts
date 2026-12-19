@@ -291,7 +291,7 @@ describe('derive for a set-day chore after a holiday', () => {
     })
   })
 
-  it('counts a tick on a set day on holiday for that day, not the first one back', () => {
+  it('does not count a tick on a set day on holiday for the first one back', () => {
     const twiceWeekly = {
       ...bins,
       schedule: { anchor: 'calendar' as const, days: [3, 4] },
