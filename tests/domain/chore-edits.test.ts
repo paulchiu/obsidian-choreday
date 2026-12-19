@@ -237,6 +237,38 @@ describe('applyChoreEdits on early', () => {
   })
 })
 
+describe('applyChoreEdits on due on holiday', () => {
+  const note = (...lines: string[]) => ['---', ...lines, '---', ''].join('\n')
+  const bins = chore({ every: { n: 1, unit: 'w' }, schedule: { anchor: 'calendar', days: [2] } })
+  const kept = { ...bins, dueOnHoliday: true }
+
+  it('writes due_on_holiday when turned on', () => {
+    const text = note('type: chore', 'anchor: calendar', 'days: [tuesday]', 'done: []')
+    expect(applyChoreEdits(text, bins, kept)).toBe(
+      note(
+        'type: chore',
+        'anchor: calendar',
+        'days: [tuesday]',
+        'due_on_holiday: true',
+        'done: []',
+      ),
+    )
+  })
+
+  it('removes due_on_holiday when turned off', () => {
+    const text = note('type: chore', 'due_on_holiday: true', 'done: []')
+    expect(applyChoreEdits(text, kept, bins)).toBe(note('type: chore', 'done: []'))
+  })
+
+  it('writes due_on_holiday for a new chore that has it', () => {
+    expect(newChoreEdits(kept)).toMatchObject({ due_on_holiday: true })
+  })
+
+  it('removes it again on Undo', () => {
+    expect(choreEdits(kept, revertWrite(kept, bins, kept)!)).toEqual({ due_on_holiday: null })
+  })
+})
+
 describe('applyChoreEdits with unreadable history', () => {
   const note = (...lines: string[]) => ['---', ...lines, '---', ''].join('\n')
   const tickToday = (fm: Record<string, unknown>, text: string): string => {

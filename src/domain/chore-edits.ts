@@ -14,6 +14,7 @@ const KEY_ORDER = [
   'day_of_month',
   'keep',
   'early',
+  'due_on_holiday',
   'snoozed_until',
   'rotate',
   'per_turn',
@@ -76,6 +77,7 @@ export function choreEdits(before: Chore, after: Chore): ChoreFieldEdits {
     edits.day_of_month = scheduleDayOfMonth(after.schedule) ?? null
   if (before.keep !== after.keep) edits.keep = after.keep ?? null
   if (before.early !== after.early) edits.early = after.early ?? null
+  if (before.dueOnHoliday !== after.dueOnHoliday) edits.due_on_holiday = after.dueOnHoliday ?? null
   if (before.snoozedUntil !== after.snoozedUntil)
     edits.snoozed_until = after.snoozedUntil === undefined ? null : toIso(after.snoozedUntil)
   for (const { key, value } of rotationChanges(before.rotation, after.rotation)) edits[key] = value
@@ -106,6 +108,7 @@ export function newChoreEdits(c: Chore): ChoreFieldEdits {
     type: 'chore',
     every: formatEvery(c.every),
     ...calendarFields(c.schedule),
+    ...(c.schedule.anchor === 'calendar' && c.dueOnHoliday && { due_on_holiday: true }),
     ...rotationFields(c.rotation),
     done: c.done.map(toIso),
   }
@@ -122,6 +125,7 @@ const FACTS = [
   'schedule',
   'keep',
   'early',
+  'dueOnHoliday',
   'snoozedUntil',
   'rotation',
   'done',
@@ -147,6 +151,7 @@ function sameFact(a: Chore, b: Chore, k: Fact): boolean {
       return sameList(a[k], b[k])
     case 'keep':
     case 'early':
+    case 'dueOnHoliday':
     case 'snoozedUntil':
       return a[k] === b[k]
   }
