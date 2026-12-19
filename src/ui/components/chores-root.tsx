@@ -113,16 +113,18 @@ function List(p: ChoresRootProps): JSX.Element {
 }
 
 /**
- * While away, only chores that stay due on holiday need doing; every other chore waits under When
- * you return, most pressing first.
+ * While away, chores that stay due on holiday show as they would at home, through Coming up; every
+ * other chore waits under When you return, most pressing first.
  */
 function Away(p: ChoresRootProps): JSX.Element {
   const { needs, coming, later } = p.groups
   const due = needs.filter(({ c }) => staysDueOnHoliday(c))
-  const rows = [...needs, ...coming, ...later].filter((r) => !due.includes(r))
+  const soon = coming.filter(({ c }) => staysDueOnHoliday(c))
+  const rows = [...needs, ...coming, ...later].filter((r) => !due.includes(r) && !soon.includes(r))
   return (
     <>
       {due.length > 0 && <Section key="Needs doing" label="Needs doing" rows={due} view={p} />}
+      {soon.length > 0 && <Section key="Coming up" label="Coming up" rows={soon} view={p} />}
       {rows.length > 0 && <Folded label="When you return" rows={rows} view={p} quiet />}
       {p.broken.length > 0 && <BrokenList broken={p.broken} on={p.on} />}
     </>
