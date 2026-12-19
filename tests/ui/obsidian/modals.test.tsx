@@ -973,7 +973,7 @@ describe('ChoreModal due on holiday', () => {
   it('offers the switch for a chore on set days, saying what it does', () => {
     const { el } = openChore(bins)
     expect(row(el, NAME).querySelector('.setting-item-description')?.textContent).toBe(
-      "Keep falling due on its days while you're away.",
+      "Stays due on its set days, even while you're away.",
     )
   })
 

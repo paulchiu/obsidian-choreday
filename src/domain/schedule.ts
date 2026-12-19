@@ -117,7 +117,7 @@ function calendarDue(
   return { due, slots, following: next(due) }
 }
 
-/** Whether `c` keeps falling due on its set days while away, rather than pausing. */
+/** Whether `c` stays due on its set days while away, rather than pausing. */
 export const staysDueOnHoliday = (c: Chore): boolean =>
   c.dueOnHoliday === true && c.schedule.anchor === 'calendar'
 

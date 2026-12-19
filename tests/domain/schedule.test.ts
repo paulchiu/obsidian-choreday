@@ -112,7 +112,7 @@ describe('derive on holiday', () => {
     })
   })
 
-  it('keeps a weekday chore due on holiday falling due on its days while away', () => {
+  it('keeps a weekday chore due on holiday due on its days while away', () => {
     const bins = chore({
       every: { n: 1, unit: 'w' },
       schedule: { anchor: 'calendar', days: [2] },

@@ -42,7 +42,7 @@ export interface Chore {
   keep?: number
   /** Per-chore early ticks rule, overriding the global setting. */
   early?: boolean
-  /** Whether a set-day chore keeps falling due on its days while away, rather than pausing. */
+  /** Whether a set-day chore stays due on its days while away, rather than pausing. */
   dueOnHoliday?: boolean
   /** Newest first. */
   done: Day[]

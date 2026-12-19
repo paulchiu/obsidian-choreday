@@ -127,7 +127,7 @@ export function ChoreForm({
       {c.schedule.anchor === 'calendar' && (
         <Switch
           name="Due on holiday"
-          desc="Keep falling due on its days while you're away."
+          desc="Stays due on its set days, even while you're away."
           on={c.dueOnHoliday === true}
           disabled={saving}
           flip={() => on.dueOnHoliday(c.dueOnHoliday !== true)}
