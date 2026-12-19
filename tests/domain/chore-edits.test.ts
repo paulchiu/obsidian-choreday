@@ -276,6 +276,15 @@ describe('applyChoreEdits on due on holiday', () => {
     expect(newChoreEdits(kept)).toMatchObject({ due_on_holiday: true })
   })
 
+  it('includes it for a new chore on a day of the month', () => {
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+      dueOnHoliday: true,
+    })
+    expect(newChoreEdits(rent)).toMatchObject({ day_of_month: 15, due_on_holiday: true })
+  })
+
   it('removes it again on Undo', () => {
     expect(choreEdits(kept, revertWrite(kept, bins, kept)!)).toEqual({ due_on_holiday: null })
   })

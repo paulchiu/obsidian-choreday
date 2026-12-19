@@ -113,7 +113,7 @@ export function newChoreEdits(c: Chore): ChoreFieldEdits {
     type: 'chore',
     every: formatEvery(c.every),
     ...calendarFields(c.schedule),
-    ...(c.schedule.anchor === 'calendar' && c.dueOnHoliday && { due_on_holiday: true }),
+    ...(dueOnHolidayField(c) && { due_on_holiday: true }),
     ...rotationFields(c.rotation),
     done: c.done.map(toIso),
   }

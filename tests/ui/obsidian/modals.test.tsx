@@ -995,6 +995,18 @@ describe('ChoreModal due on holiday', () => {
     expect(choreEdits(bins, onSave.mock.calls[0]![0])).toEqual({ due_on_holiday: true })
   })
 
+  it('offers the switch for a monthly chore on a day of the month, and saves it', async () => {
+    const rent = chore({
+      every: { n: 1, unit: 'm' },
+      schedule: { anchor: 'calendar', dayOfMonth: 15 },
+    })
+    const { el, onSave } = openChore(rent)
+    flip(el)
+    button(el, 'Save').click()
+    await settle()
+    expect(choreEdits(rent, onSave.mock.calls[0]![0])).toEqual({ due_on_holiday: true })
+  })
+
   it('removes due_on_holiday when turned off and saved', async () => {
     const kept = { ...bins, dueOnHoliday: true }
     const { el, onSave } = openChore(kept)
