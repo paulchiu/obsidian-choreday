@@ -271,14 +271,24 @@ describe('derive for a Thursday chore after a holiday', () => {
       expect(toIso(derive(early, d('2026-12-16'), false, away).due)).toBe('2026-12-17')
     })
 
-    it('counts a Monday tick after the holiday for the first Thursday back, being nearer it', () => {
+    it('counts a Monday tick after the holiday for the missed Thursday, not the first one back', () => {
       const monday = { ...bins, done: [d('2026-12-14'), ...bins.done] }
-      expect(toIso(derive(monday, d('2026-12-14'), true, away).due)).toBe('2026-12-24')
+      expect(toIso(derive(monday, d('2026-12-14'), true, away).due)).toBe('2026-12-17')
     })
 
     it('counts the same tick for the missed Thursday with no holiday', () => {
       expect(toIso(derive(early, d('2026-12-16'), true, []).due)).toBe('2026-12-17')
     })
+  })
+
+  it('counts a tick on a set day on holiday for that day, not the first one back', () => {
+    const twiceWeekly = {
+      ...bins,
+      schedule: { anchor: 'calendar' as const, days: [3, 4] },
+      done: [d('2026-12-16'), d('2026-12-09'), d('2026-12-03'), d('2026-12-02')],
+    }
+    const away = [{ start: d('2026-12-11'), end: d('2026-12-16') }]
+    expect(toIso(derive(twiceWeekly, d('2026-12-16'), true, away).due)).toBe('2026-12-17')
   })
 
   it('counts a tick nearer a Thursday on holiday for that Thursday, not the first one back', () => {

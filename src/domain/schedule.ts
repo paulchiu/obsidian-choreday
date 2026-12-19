@@ -56,7 +56,7 @@ function openingSlot(pattern: SlotPattern, oldest: Day, early: boolean): Day {
  * Replays the ticks oldest first. A tick covers the latest open slot on or before it, or with
  * `early` the next slot when the tick is for it; the due slot is the latest open one on or before today.
  * Slots on holiday never open, and one missed before a holiday gives way to the first after it, so
- * with `early` a tick nearer that first slot back is for it.
+ * with `early` a tick the day before that first slot back is for it.
  */
 function calendarDue(
   c: Chore,
@@ -91,7 +91,7 @@ function calendarDue(
   }
   /** Whether a tick after `open` is for the slot after it, past a holiday that excused `open`. */
   const isForFirstSlotBack = (t: Day, open: Day, back: Day): boolean =>
-    early && holidayDays(holidays, open, t) > 0 && back - t < t - open && isFor(t, back)
+    early && holidayDays(holidays, open, t) > 0 && t === back - 1 && isFor(t, back)
   let due = ticks[0] === undefined ? next(today - 1) : openingSlot(pattern, ticks[0], early)
   for (const t of ticks) {
     if (t >= due) {
