@@ -4,6 +4,7 @@ import type { BrokenChore } from '../../domain/chore-registry'
 import { STRATEGY_LABELS, type TodayPicks } from '../../domain/picks'
 import { longDate, shortDate, type Day } from '../../domain/day'
 import { currentHoliday, isUnderway, type Holiday } from '../../domain/holiday'
+import { staysDueOnHoliday } from '../../domain/schedule'
 import { allSelected, type ChoreSelection } from '../../domain/selection'
 import { laterNames, type Groups, type RowData } from '../model/list-model'
 import { CHEERING, CLIPBOARD, CONFETTI, HOLIDAY, PUZZLED, SLEEPING } from '../model/mascot-art'
@@ -111,12 +112,17 @@ function List(p: ChoresRootProps): JSX.Element {
   )
 }
 
-/** While away, nothing needs doing: every chore waits under When you return, most pressing first. */
+/**
+ * While away, only chores that stay due on holiday need doing; every other chore waits under When
+ * you return, most pressing first.
+ */
 function Away(p: ChoresRootProps): JSX.Element {
   const { needs, coming, later } = p.groups
-  const rows = [...needs, ...coming, ...later]
+  const due = needs.filter(({ c }) => staysDueOnHoliday(c))
+  const rows = [...needs, ...coming, ...later].filter((r) => !due.includes(r))
   return (
     <>
+      {due.length > 0 && <Section key="Needs doing" label="Needs doing" rows={due} view={p} />}
       {rows.length > 0 && <Folded label="When you return" rows={rows} view={p} quiet />}
       {p.broken.length > 0 && <BrokenList broken={p.broken} on={p.on} />}
     </>
