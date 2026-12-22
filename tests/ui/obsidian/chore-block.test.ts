@@ -201,13 +201,13 @@ describe('mountChoreBlock with a rotating chore', () => {
     const texts = (sel: string): string[] =>
       Array.from(el.querySelectorAll(sel), (e) => e.textContent ?? '')
     expect({
-      meta: texts('.cd-meta .cd-item, .cd-meta .cd-more'),
+      meta: texts('.cd-turn-label, .cd-meta .cd-item, .cd-meta .cd-more'),
       hover: el.querySelector('.cd-more')?.getAttribute('data-tooltip'),
       now: texts('.cd-hist .cd-turns-now .cd-item'),
       ahead: texts('.cd-hist .cd-turns-next'),
       next: el.querySelector('.cd-next'),
     }).toEqual({
-      meta: ['Water jug', '+2'],
+      meta: ['now ', 'Water jug', '+2'],
       hover: 'Then: Kettle',
       now: ['Water jug'],
       ahead: ['→ Kettle', '→ Fridge ice maker'],

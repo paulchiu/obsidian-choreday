@@ -2,7 +2,8 @@ import type { Chore } from '../../domain/chore'
 import { shortDate, type Day } from '../../domain/day'
 import { dueText, everyText, lastDoneText, type DueText } from '../../domain/friendly'
 import { turnCount, turnItems, type Rotation } from '../../domain/rotation'
-import type { Derived } from '../../domain/schedule'
+import type { Holiday } from '../../domain/holiday'
+import { isDueNow, type Derived } from '../../domain/schedule'
 
 /** How a Chores view row takes part in picking several chores; the code block leaves it out. */
 export type RowSelect =
@@ -27,6 +28,8 @@ export interface RowModel {
   meta: { every: string; last: string; lastTooltip?: string }
   /** This turn's items and the turns after it, for a chore that takes turns. */
   turn?: {
+    /** Whether the turn is to do now or comes up next. */
+    label: 'now' | 'next'
     items: string[]
     /** How many items this turn leaves out, with the following turn's items on hover; absent when it has them all. */
     more?: { count: number; tooltip: string }
@@ -43,7 +46,13 @@ export interface RowModel {
   menu: boolean
 }
 
-export function rowModel(c: Chore, x: Derived, today: Day, state: RowState): RowModel {
+export function rowModel(
+  c: Chore,
+  x: Derived,
+  today: Day,
+  state: RowState,
+  holidays: readonly Holiday[] = [],
+): RowModel {
   const picking = state.select?.mode === 'on' ? state.select : undefined
   const open = state.alwaysOpen || state.expanded
   return {
@@ -65,7 +74,7 @@ export function rowModel(c: Chore, x: Derived, today: Day, state: RowState): Row
       last: lastDoneText(x.lastDone, today),
       ...(x.lastDone !== undefined && { lastTooltip: shortDate(x.lastDone) }),
     },
-    ...(c.rotation && { turn: turnModel(c.rotation) }),
+    ...(c.rotation && { turn: turnModel(c.rotation, isDueNow(c, x, today, holidays)) }),
     pill: { ...dueText(c, x, today), tooltip: pillTooltip(c, x) },
     bar: {
       tone: barTone(x, today),
@@ -78,11 +87,12 @@ export function rowModel(c: Chore, x: Derived, today: Day, state: RowState): Row
   }
 }
 
-function turnModel(r: Rotation): NonNullable<RowModel['turn']> {
+function turnModel(r: Rotation, dueNow: boolean): NonNullable<RowModel['turn']> {
   const items = turnItems(r)
   const count = r.items.length - items.length
   const ahead = [1, 2].filter((n) => n < turnCount(r)).map((n) => turnItems(r, n).join(', '))
   return {
+    label: dueNow ? 'now' : 'next',
     items,
     ...(count > 0 && { more: { count, tooltip: `Then: ${turnItems(r, 1).join(', ')}` } }),
     ahead,

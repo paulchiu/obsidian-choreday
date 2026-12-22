@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Chore } from '../../../src/domain/chore'
-import { derive } from '../../../src/domain/schedule'
+import { derive, markDone } from '../../../src/domain/schedule'
 import { rowModel, type RowSelect, type RowState } from '../../../src/ui/model/row-model'
 import { TODAY, chore, d } from '../../domain/helpers'
 
@@ -188,6 +188,74 @@ describe('a rotating chore', () => {
   const items = ['Britta', 'Outside jug', 'Fridge jug', 'Sodastream', 'Fridge ice']
   const rotating = (rotation: Partial<NonNullable<Chore['rotation']>>): Chore =>
     chore({ rotation: { items, ...rotation } })
+
+  /** Every Saturday, last done Saturday 3 Oct, so due today. */
+  const saturdays = chore({
+    every: { n: 1, unit: 'w' },
+    schedule: { anchor: 'calendar', days: [6] },
+    done: [d('2026-10-03')],
+  })
+  const labelOf = (c: Chore, rotation: Partial<NonNullable<Chore['rotation']>> = {}) =>
+    model({ ...c, rotation: { items, ...rotation } }).turn?.label
+
+  it.each<[string, Chore]>([
+    ['due today', chore({ done: [d('2026-09-12')] })],
+    ['late', overdue],
+    ['never done and due', chore()],
+    ['due today on a set day', saturdays],
+    ['back from a snooze that ended today', { ...overdue, snoozedUntil: TODAY }],
+  ])('labels the turn now when %s', (_, c) => {
+    expect(labelOf(c)).toBe('now')
+  })
+
+  it.each<[string, Chore]>([
+    ['not due yet', halfway],
+    ['due tomorrow', chore({ done: [d('2026-09-13')] })],
+    ['done today', chore({ done: [TODAY, d('2026-09-12')] })],
+    ['skipped today', chore({ done: [d('2026-09-12')], skipped: [TODAY] })],
+    ['snoozed while late', { ...overdue, snoozedUntil: d('2026-10-14') }],
+    ['done today on a set day', { ...saturdays, done: [TODAY, d('2026-10-03')] }],
+  ])('labels the turn next when %s', (_, c) => {
+    expect(labelOf(c)).toBe('next')
+  })
+
+  it.each<[string, 'now' | 'next', Chore]>([
+    ['paused before it fell due', 'next', chore({ done: [d('2026-09-12')] })],
+    ['late before it began', 'next', overdue],
+    ['never done', 'next', chore()],
+    ['set to stay due, on its day', 'now', { ...saturdays, dueOnHoliday: true }],
+    [
+      'set to stay due, before its day',
+      'next',
+      { ...saturdays, done: [TODAY, d('2026-10-03')], dueOnHoliday: true },
+    ],
+  ])('while on holiday, a chore %s labels its turn %s', (_, label, c) => {
+    const away = [{ start: d('2026-10-08'), end: d('2026-10-14') }]
+    const rotating = { ...c, rotation: { items } }
+    const x = derive(rotating, TODAY, true, away)
+    expect(rowModel(rotating, x, TODAY, resting, away).turn?.label).toBe(label)
+  })
+
+  it.each<[string, Partial<NonNullable<Chore['rotation']>>, string[], string[]]>([
+    ['five items', {}, ['Britta'], ['Outside jug']],
+    ['two items', { items: ['Recycling', 'Green waste'] }, ['Recycling'], ['Green waste']],
+    [
+      'the whole list each turn',
+      { items: ['Desk', 'Shelf'], perTurn: 2 },
+      ['Desk', 'Shelf'],
+      ['Desk', 'Shelf'],
+    ],
+  ])(
+    'goes from now to next, on the following turn, when ticked with %s',
+    (_, rotation, before, after) => {
+      const due = chore({ done: [d('2026-09-12')], rotation: { items, ...rotation } })
+      const turns = [due, markDone(due, TODAY, 12)].map((c) => model(c).turn)
+      expect(turns).toMatchObject([
+        { label: 'now', items: before },
+        { label: 'next', items: after },
+      ])
+    },
+  )
 
   it('counts the items not in this turn and names the turn after it on hover', () => {
     expect(model(rotating({ perTurn: 2, turn: 'Outside jug' })).turn?.more).toEqual({
