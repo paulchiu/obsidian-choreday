@@ -51,7 +51,7 @@ export function rowModel(
   x: Derived,
   today: Day,
   state: RowState,
-  holidays: readonly Holiday[] = [],
+  holidays: readonly Holiday[],
 ): RowModel {
   const picking = state.select?.mode === 'on' ? state.select : undefined
   const open = state.alwaysOpen || state.expanded

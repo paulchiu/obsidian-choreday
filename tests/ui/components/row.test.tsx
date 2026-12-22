@@ -562,6 +562,11 @@ describe('a rotating chore', () => {
     expect(label(props(water, { noPressure: true }))).toBe('now ')
   })
 
+  it('labels the following turn as next while a tick settles', () => {
+    const ticked = { ...water, done: [TODAY] }
+    expect(label(props(ticked, { justDone: true }))).toBe('next ')
+  })
+
   it('labels a late turn as next while a holiday pauses it', () => {
     const holidays = [{ start: d('2026-10-08'), end: d('2026-10-14') }]
     const late = { ...water, done: [d('2026-09-02')] }

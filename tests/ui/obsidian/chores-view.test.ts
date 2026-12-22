@@ -889,6 +889,13 @@ describe('a rotating chore in the Chores view', () => {
     ])
   })
 
+  it('labels the turn as next under When you return while a holiday pauses the chore', async () => {
+    const away = { start: d('2026-10-08'), end: d('2026-10-14') }
+    const { root } = await open([water], [], fakePicks(), [away])
+    one(root, '.cd-later').click()
+    expect(turnOf(one(root, '.cd-row'))[0]).toEqual(['next ', 'Kettle', '+2'])
+  })
+
   it('names the turn after when its count is long-pressed on a phone', async () => {
     const { root } = await open([water, halfway], [])
     const more = one(root, '.cd-more')

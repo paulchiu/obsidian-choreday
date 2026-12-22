@@ -6,7 +6,7 @@ import { TODAY, chore, d } from '../../domain/helpers'
 
 const resting: RowState = { expanded: false, justDone: false }
 const model = (c: Chore, state: Partial<RowState> = {}) =>
-  rowModel(c, derive(c, TODAY), TODAY, { ...resting, ...state })
+  rowModel(c, derive(c, TODAY), TODAY, { ...resting, ...state }, [])
 
 const picking = (selected: boolean): RowSelect => ({ mode: 'on', selected, toggle: () => {} })
 
@@ -195,8 +195,7 @@ describe('a rotating chore', () => {
     schedule: { anchor: 'calendar', days: [6] },
     done: [d('2026-10-03')],
   })
-  const labelOf = (c: Chore, rotation: Partial<NonNullable<Chore['rotation']>> = {}) =>
-    model({ ...c, rotation: { items, ...rotation } }).turn?.label
+  const labelOf = (c: Chore) => model({ ...c, rotation: { items } }).turn?.label
 
   it.each<[string, Chore]>([
     ['due today', chore({ done: [d('2026-09-12')] })],
@@ -211,6 +210,10 @@ describe('a rotating chore', () => {
   it.each<[string, Chore]>([
     ['not due yet', halfway],
     ['due tomorrow', chore({ done: [d('2026-09-13')] })],
+    [
+      'never done, with its first set day ahead',
+      chore({ every: { n: 1, unit: 'w' }, schedule: { anchor: 'calendar', days: [1] } }),
+    ],
     ['done today', chore({ done: [TODAY, d('2026-09-12')] })],
     ['skipped today', chore({ done: [d('2026-09-12')], skipped: [TODAY] })],
     ['snoozed while late', { ...overdue, snoozedUntil: d('2026-10-14') }],
@@ -225,15 +228,25 @@ describe('a rotating chore', () => {
     ['never done', 'next', chore()],
     ['set to stay due, on its day', 'now', { ...saturdays, dueOnHoliday: true }],
     [
-      'set to stay due, before its day',
+      'set to stay due, already done today',
       'next',
       { ...saturdays, done: [TODAY, d('2026-10-03')], dueOnHoliday: true },
     ],
+    ['late, with a stay-due flag its schedule ignores', 'next', { ...overdue, dueOnHoliday: true }],
   ])('while on holiday, a chore %s labels its turn %s', (_, label, c) => {
     const away = [{ start: d('2026-10-08'), end: d('2026-10-14') }]
-    const rotating = { ...c, rotation: { items } }
-    const x = derive(rotating, TODAY, true, away)
-    expect(rowModel(rotating, x, TODAY, resting, away).turn?.label).toBe(label)
+    const water = { ...c, rotation: { items } }
+    const x = derive(water, TODAY, true, away)
+    expect(rowModel(water, x, TODAY, resting, away).turn?.label).toBe(label)
+  })
+
+  it.each([
+    ['is over', { start: d('2026-08-01'), end: d('2026-08-07') }],
+    ['is still to come', { start: d('2026-10-27'), end: d('2026-11-05') }],
+  ])('labels a late turn now when a holiday %s', (_, holiday) => {
+    const late = { ...overdue, rotation: { items } }
+    const x = derive(late, TODAY, true, [holiday])
+    expect(rowModel(late, x, TODAY, resting, [holiday]).turn?.label).toBe('now')
   })
 
   it.each<[string, Partial<NonNullable<Chore['rotation']>>, string[], string[]]>([
