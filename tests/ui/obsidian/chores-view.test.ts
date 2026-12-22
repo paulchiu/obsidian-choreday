@@ -873,7 +873,7 @@ describe('a rotating chore in the Chores view', () => {
   /** The row's last-done line from the turn on, with the count's tooltip, and whether a Next line is left. */
   const turnOf = (row: HTMLElement): [string[], string | null | undefined, boolean] => [
     Array.from(
-      row.querySelectorAll('.cd-meta .cd-item, .cd-meta .cd-more'),
+      row.querySelectorAll('.cd-turn-label, .cd-meta .cd-item, .cd-meta .cd-more'),
       (e) => e.textContent ?? '',
     ),
     row.querySelector('.cd-more')?.getAttribute('data-tooltip'),
@@ -883,10 +883,17 @@ describe('a rotating chore in the Chores view', () => {
   it("shows this turn's item on its row's last-done line", async () => {
     const { root } = await open([water, halfway], [])
     expect(turnOf(one(root, '.cd-row'))).toEqual([
-      ['Kettle', '+2'],
+      ['now ', 'Kettle', '+2'],
       'Then: Fridge ice maker',
       false,
     ])
+  })
+
+  it('labels the turn as next under When you return while a holiday pauses the chore', async () => {
+    const away = { start: d('2026-10-08'), end: d('2026-10-14') }
+    const { root } = await open([water], [], fakePicks(), [away])
+    one(root, '.cd-later').click()
+    expect(turnOf(one(root, '.cd-row'))[0]).toEqual(['next ', 'Kettle', '+2'])
   })
 
   it('names the turn after when its count is long-pressed on a phone', async () => {
@@ -905,7 +912,7 @@ describe('a rotating chore in the Chores view', () => {
     field.value = 'water'
     field.dispatchEvent(new Event('input', { bubbles: true }))
     expect(all(root, '.cd-row').map(turnOf)).toEqual([
-      [['Kettle', '+2'], 'Then: Fridge ice maker', false],
+      [['now ', 'Kettle', '+2'], 'Then: Fridge ice maker', false],
     ])
   })
 })

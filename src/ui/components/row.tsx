@@ -60,13 +60,19 @@ export function RowBody(props: RowProps): JSX.Element {
       : selectable && on
         ? { mode: 'off', start: () => on.start(c.path) }
         : undefined
-  const m = rowModel(c, x, today, {
-    expanded: props.expanded,
-    justDone,
-    expandable: props.expandable,
-    alwaysOpen: props.alwaysOpen,
-    select,
-  })
+  const m = rowModel(
+    c,
+    x,
+    today,
+    {
+      expanded: props.expanded,
+      justDone,
+      expandable: props.expandable,
+      alwaysOpen: props.alwaysOpen,
+      select,
+    },
+    props.holidays,
+  )
   const button = m.expandable && !m.toggle
   const { onKeyDown: press, ...pressAttrs } = pressableProps(`row:${c.path}`)
 
@@ -117,7 +123,7 @@ export function RowBody(props: RowProps): JSX.Element {
           {m.turn && (
             <span class="cd-turn">
               <span class="cd-turn-sep">{' · '}</span>
-              <span class="cd-turn-label">{'next '}</span>
+              <span class="cd-turn-label">{`${m.turn.label} `}</span>
               <TurnItems items={m.turn.items} />
               {m.turn.more && <More {...m.turn.more} />}
             </span>

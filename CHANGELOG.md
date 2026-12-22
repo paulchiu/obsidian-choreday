@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Changed
 
+- A rotating chore's row labels its turn as now while the chore is due or late ("a week ago · now Recycling"), so it no longer reads as the turn after today's. It stays next once the chore is done, and while it isn't due yet, is snoozed or is paused by a holiday.
+
 ### Fixed
 
 ### Removed

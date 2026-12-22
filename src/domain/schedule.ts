@@ -125,6 +125,10 @@ export const staysDueOnHoliday = (c: Chore): boolean =>
 export const holidaysFor = (c: Chore, holidays: readonly Holiday[]): readonly Holiday[] =>
   staysDueOnHoliday(c) ? [] : holidays
 
+/** Whether `c` is to be done now: due or late, and not snoozed or paused by a holiday under way. */
+export const isDueNow = (c: Chore, x: Derived, today: Day, holidays: readonly Holiday[]): boolean =>
+  x.group === 'needs' && !onHoliday(holidaysFor(c, holidays), today)
+
 /** Average days between a calendar chore's slots. */
 const slotGap = (every: Every, s: Schedule): number => intervalDays(every) / slotsPerInterval(s)
 

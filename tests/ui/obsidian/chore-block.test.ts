@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountChoreBlock } from '../../../src/ui/obsidian/chore-block'
+import type { Holiday } from '../../../src/domain/holiday'
 import { RowBody } from '../../../src/ui/components/row'
 import { chore, d } from '../../domain/helpers'
 import { observers, resetDom } from '../../stubs/obsidian-dom'
@@ -25,12 +26,18 @@ const kitchenBins = chore({ path: 'Chores/Kitchen/Bins.md', name: 'Bins' })
 const gardenBins = chore({ path: 'Chores/Garden/Bins.md', name: 'Bins' })
 
 /** Mounts a block with `source` in the note at `sourcePath`, over the given chores. */
-function mount(source: string, chores = [kettle], sourcePath = 'Notes/Kitchen.md') {
+function mount(
+  source: string,
+  chores = [kettle],
+  sourcePath = 'Notes/Kitchen.md',
+  holidays: readonly Holiday[] = [],
+) {
   const index = new FakeIndex(chores)
   const actions = new FakeActions()
   const child = new FakeChild()
   const el = document.body.createDiv()
-  mountChoreBlock(fakeContext(index, actions), source, el, sourcePath, child)
+  const ctx = { ...fakeContext(index, actions), holidays: () => holidays }
+  mountChoreBlock(ctx, source, el, sourcePath, child)
   return { el, index, actions, child }
 }
 
@@ -190,24 +197,31 @@ describe('mountChoreBlock', () => {
 })
 
 describe('mountChoreBlock with a rotating chore', () => {
+  const water = chore({
+    path: 'Chores/Clean water containers.md',
+    name: 'Clean water containers',
+    rotation: { items: ['Fridge ice maker', 'Water jug', 'Kettle'], turn: 'Water jug' },
+  })
+
+  it('labels the turn as next while a holiday pauses the chore', () => {
+    const away = { start: d('2026-10-08'), end: d('2026-10-14') }
+    const { el } = mount('chore: Clean water containers', [water], undefined, [away])
+    expect(el.querySelector('.cd-turn-label')?.textContent).toBe('next ')
+  })
+
   it("shows this turn's item on the last-done line and the turns ahead below the history", async () => {
-    const water = chore({
-      path: 'Chores/Clean water containers.md',
-      name: 'Clean water containers',
-      rotation: { items: ['Fridge ice maker', 'Water jug', 'Kettle'], turn: 'Water jug' },
-    })
     const { el } = mount('chore: Clean water containers', [water])
     await flush()
     const texts = (sel: string): string[] =>
       Array.from(el.querySelectorAll(sel), (e) => e.textContent ?? '')
     expect({
-      meta: texts('.cd-meta .cd-item, .cd-meta .cd-more'),
+      meta: texts('.cd-turn-label, .cd-meta .cd-item, .cd-meta .cd-more'),
       hover: el.querySelector('.cd-more')?.getAttribute('data-tooltip'),
       now: texts('.cd-hist .cd-turns-now .cd-item'),
       ahead: texts('.cd-hist .cd-turns-next'),
       next: el.querySelector('.cd-next'),
     }).toEqual({
-      meta: ['Water jug', '+2'],
+      meta: ['now ', 'Water jug', '+2'],
       hover: 'Then: Kettle',
       now: ['Water jug'],
       ahead: ['→ Kettle', '→ Fridge ice maker'],

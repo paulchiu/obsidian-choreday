@@ -496,7 +496,7 @@ describe('a rotating chore', () => {
     expect(row.querySelector('.cd-next')).toBeNull()
   })
 
-  it('labels the items the same way on a chore never done', () => {
+  it('labels them as now on a chore never done', () => {
     expect(outline(drawRow(props(water)).querySelector('.cd-meta')!)).toMatchInlineSnapshot(`
       "span.cd-meta
         span.cd-every
@@ -509,7 +509,7 @@ describe('a rotating chore', () => {
           span.cd-turn-sep
             "·"
           span.cd-turn-label
-            "next"
+            "now"
           span.cd-item
             "Water jug"
           span.cd-item
@@ -554,6 +554,24 @@ describe('a rotating chore', () => {
           span.cd-more[data-tooltip=Then: Dog water bowl, Fridge ice maker]
             "+3""
     `)
+  })
+
+  const label = (p: RowProps) => drawRow(p).querySelector('.cd-turn-label')?.textContent
+
+  it('labels a due turn as now with No pressure on', () => {
+    expect(label(props(water, { noPressure: true }))).toBe('now ')
+  })
+
+  it('labels the following turn as next while a tick settles', () => {
+    const ticked = { ...water, done: [TODAY] }
+    expect(label(props(ticked, { justDone: true }))).toBe('next ')
+  })
+
+  it('labels a late turn as next while a holiday pauses it', () => {
+    const holidays = [{ start: d('2026-10-08'), end: d('2026-10-14') }]
+    const late = { ...water, done: [d('2026-09-02')] }
+    const x = derive(late, TODAY, true, holidays)
+    expect(label(props(late, { x, holidays }))).toBe('next ')
   })
 
   it('opens the row menu when the count is right-clicked', () => {
