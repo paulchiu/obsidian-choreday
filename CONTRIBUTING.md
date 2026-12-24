@@ -6,7 +6,7 @@ Bug reports, feature discussions and pull requests are welcome. Start with the [
 
 A useful bug report includes your Obsidian and Choreday versions, the platform (desktop or mobile), and the steps that trigger the problem.
 
-Choreday stores everything in a chore note's frontmatter. To make the problem reproducible, paste that frontmatter and the date you saw the problem. See [Chore notes](README.md#chore-notes) for the note format.
+Choreday stores everything in a chore note's frontmatter. To make the problem reproducible, paste that frontmatter and the date you saw the problem. See [Chore notes](docs/chore-notes.md) for the note format.
 
 ## Suggesting features
 
