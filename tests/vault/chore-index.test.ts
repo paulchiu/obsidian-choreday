@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TFile, type App } from 'obsidian'
+import type { Chore } from '../../src/domain/chore'
 import { chore, d } from '../domain/helpers'
-import { createChoreActions } from '../../src/vault/chore-actions'
+import { createChoreActions, type ChoreActions } from '../../src/vault/chore-actions'
 import { ChoreIndex } from '../../src/vault/chore-index'
 
 type Note = TFile & {
@@ -231,47 +232,70 @@ describe('ChoreIndex.create with a rotation', () => {
 describe('ChoreIndex when the metadata cache missed an edit', () => {
   const cached = { type: 'chore', every: '1w', done: ['2026-10-10'] }
 
-  /** A chore listed from `cached` while its note already reads `text`. */
+  /** A chore listed from `cached` while its note already reads `text`, and what listeners saw. */
   function missedEdit(text: string) {
     const stale: Note = Object.assign(note('Chores/Dishes.md', text), { frontmatter: cached })
     const { index, files } = setup([stale])
     index.rescan()
-    return { index, path: stale.path, text: () => files.get(stale.path)?.text }
-  }
-
-  it('lists a chore as done once a tick finds its note already ticked', async () => {
-    const ticked = '---\ntype: chore\nevery: 1w\ndone: [2026-10-17, 2026-10-10]\n---\n'
-    const { index, path, text } = missedEdit(ticked)
+    const listed = index.get(stale.path)!
     const drawn: unknown[] = []
-    index.subscribe(() => drawn.push(index.get(path)?.done))
+    index.subscribe(() =>
+      drawn.push({
+        done: index.all().map((c) => c.done),
+        broken: index.problems().map((p) => p.name),
+      }),
+    )
     const actions = createChoreActions(index, {
       today: () => d('2026-10-17'),
       historyLimit: () => 12,
       earlyTicks: () => true,
       holidays: () => [],
     })
+    return { actions, listed, drawn, text: () => files.get(stale.path)?.text }
+  }
 
-    const outcome = await actions.tick(index.get(path)!)
+  it('lists a chore as done once a tick finds its note already ticked', async () => {
+    const ticked = '---\ntype: chore\nevery: 1w\ndone: [2026-10-17, 2026-10-10]\n---\n'
+    const { actions, listed, drawn, text } = missedEdit(ticked)
+
+    const outcome = await actions.tick(listed)
 
     expect(outcome).toEqual({ ok: true, label: 'Dishes was already done today' })
-    expect(drawn).toEqual([[d('2026-10-17'), d('2026-10-10')]])
+    expect(drawn).toEqual([{ done: [[d('2026-10-17'), d('2026-10-10')]], broken: [] }])
     expect(text()).toBe(ticked)
   })
 
-  it('lists a chore under Needs fixing once an action finds its interval unreadable', async () => {
-    const { index, path } = missedEdit('---\ntype: chore\nevery: nope\n---\n')
+  it('leaves a tick that writes to the cache event that follows', async () => {
+    const { actions, listed, drawn, text } = missedEdit(
+      '---\ntype: chore\nevery: 1w\ndone: [2026-10-10]\n---\n',
+    )
 
-    await index.update(path, (c) => c)
+    await actions.tick(listed)
 
-    expect(index.all()).toEqual([])
-    expect(index.problems().map((p) => p.path)).toEqual(['Chores/Dishes.md'])
+    expect(text()).toContain('2026-10-17')
+    expect(drawn).toEqual([])
   })
 
-  it('drops a note from the list once an action finds it is no longer a chore', async () => {
-    const { index, path } = missedEdit('---\ntype: project\n---\n')
+  describe.each([
+    ['tick', (a: ChoreActions, c: Chore) => a.tick(c)],
+    ['rename', (a: ChoreActions, c: Chore) => a.edit(c, { ...c, name: 'Plates' })],
+  ])('after a failed %s', (_action, act) => {
+    it.each([
+      [
+        'lists a note with an unreadable interval under Needs fixing',
+        'chore\nevery: nope',
+        ['Dishes'],
+      ],
+      ['drops a note that is no longer a chore', 'project\nevery: 1w', []],
+    ])('%s', async (_label, type, broken) => {
+      const fresh = `---\ntype: ${type}\n---\n`
+      const { actions, listed, drawn, text } = missedEdit(fresh)
 
-    await index.update(path, (c) => c)
+      const outcome = await act(actions, listed)
 
-    expect([index.all(), index.problems()]).toEqual([[], []])
+      expect(outcome.ok).toBe(false)
+      expect(drawn).toEqual([{ done: [], broken }])
+      expect(text()).toBe(fresh)
+    })
   })
 })
