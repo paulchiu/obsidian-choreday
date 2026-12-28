@@ -86,18 +86,23 @@ export class ChoreIndex {
   /**
    * Re-reads the note's current text, applies `fn`, and writes back only the keys that changed.
    * Returns the chore before and after, or undefined when the note is gone or no longer a chore.
+   * A note left as it was sends no cache event, so what was read is listed here, in case the cache
+   * had missed an edit.
    */
   async update(path: string, fn: (c: Chore) => Chore): Promise<Written | undefined> {
     const file = this.app.vault.getFileByPath(path)
     if (!file) return undefined
     let written: Written | undefined
+    let unwritten: { read: ParseResult | null } | undefined
     await this.app.vault.process(file, (text) => {
       const fm = parseFrontmatter(text)
-      const parsed = readChoreNote(file.path, file.basename, fm ?? undefined, this.folder)
-      if (!parsed?.ok) return text
-      written = { before: parsed.chore, after: fn(parsed.chore) }
-      return applyChoreEdits(text, written.before, written.after)
+      const read = readChoreNote(file.path, file.basename, fm ?? undefined, this.folder)
+      written = read?.ok ? { before: read.chore, after: fn(read.chore) } : undefined
+      const next = written ? applyChoreEdits(text, written.before, written.after) : text
+      unwritten = next === text ? { read } : undefined
+      return next
     })
+    if (unwritten) this.apply(put(this.registry, file.path, file.basename, unwritten.read))
     return written
   }
 

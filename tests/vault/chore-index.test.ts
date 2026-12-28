@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TFile, type App } from 'obsidian'
 import { chore, d } from '../domain/helpers'
+import { createChoreActions } from '../../src/vault/chore-actions'
 import { ChoreIndex } from '../../src/vault/chore-index'
 
 type Note = TFile & {
@@ -224,5 +225,53 @@ describe('ChoreIndex.create with a rotation', () => {
     expect(createFile.mock.calls[0]?.[1]).toBe(
       ['---', 'type: chore', 'every: 1w', 'done: []', '---', ''].join('\n'),
     )
+  })
+})
+
+describe('ChoreIndex when the metadata cache missed an edit', () => {
+  const cached = { type: 'chore', every: '1w', done: ['2026-10-10'] }
+
+  /** A chore listed from `cached` while its note already reads `text`. */
+  function missedEdit(text: string) {
+    const stale: Note = Object.assign(note('Chores/Dishes.md', text), { frontmatter: cached })
+    const { index, files } = setup([stale])
+    index.rescan()
+    return { index, path: stale.path, text: () => files.get(stale.path)?.text }
+  }
+
+  it('lists a chore as done once a tick finds its note already ticked', async () => {
+    const ticked = '---\ntype: chore\nevery: 1w\ndone: [2026-10-17, 2026-10-10]\n---\n'
+    const { index, path, text } = missedEdit(ticked)
+    const drawn: unknown[] = []
+    index.subscribe(() => drawn.push(index.get(path)?.done))
+    const actions = createChoreActions(index, {
+      today: () => d('2026-10-17'),
+      historyLimit: () => 12,
+      earlyTicks: () => true,
+      holidays: () => [],
+    })
+
+    const outcome = await actions.tick(index.get(path)!)
+
+    expect(outcome).toEqual({ ok: true, label: 'Dishes was already done today' })
+    expect(drawn).toEqual([[d('2026-10-17'), d('2026-10-10')]])
+    expect(text()).toBe(ticked)
+  })
+
+  it('lists a chore under Needs fixing once an action finds its interval unreadable', async () => {
+    const { index, path } = missedEdit('---\ntype: chore\nevery: nope\n---\n')
+
+    await index.update(path, (c) => c)
+
+    expect(index.all()).toEqual([])
+    expect(index.problems().map((p) => p.path)).toEqual(['Chores/Dishes.md'])
+  })
+
+  it('drops a note from the list once an action finds it is no longer a chore', async () => {
+    const { index, path } = missedEdit('---\ntype: project\n---\n')
+
+    await index.update(path, (c) => c)
+
+    expect([index.all(), index.problems()]).toEqual([[], []])
   })
 })
