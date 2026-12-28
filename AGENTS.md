@@ -54,7 +54,7 @@ Other UI and vault flows are checked by hand against a dev vault; the Obsidian C
 - State:
   - Plugin settings persisted via `loadData` / `saveData`. Loaded settings go through `parseSettings`, and the settings tab writes through `withSetting`, so both apply the same rules.
   - Today's focus mode picks are kept on each device in the vault's local storage (`app.loadLocalStorage` / `saveLocalStorage`), read back through `parseTodayPicks`, and never in `data.json`, so they don't sync between devices.
-  - Recompute derived state from files and settings when needed. `ChoreIndex` mirrors the metadata cache for the chores folder and stores only facts from the notes. We should add other long-lived caches only when profiling shows a need.
+  - Recompute derived state from files and settings when needed. `ChoreIndex` mirrors the metadata cache for the chores folder, takes what an action read when it wrote nothing (the cache can miss a synced edit), and stores only facts from the notes. We should add other long-lived caches only when profiling shows a need.
 
 ## 3. Naming and file conventions
 

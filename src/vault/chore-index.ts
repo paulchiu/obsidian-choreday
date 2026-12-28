@@ -16,8 +16,9 @@ import type { Written } from '../domain/undo-history'
 import { markdownFilesInFolder } from './folder-scan'
 
 /**
- * Chore notes in the configured folder, kept current from the metadata cache. Notes are the only
- * store: every write goes through `vault.process` and is re-read from the cache afterwards.
+ * Chore notes in the configured folder, kept current from the metadata cache, and from the note
+ * itself when an action reads it and writes nothing. Notes are the only store: every write goes
+ * through `vault.process` and is re-read from the cache afterwards.
  */
 export class ChoreIndex {
   private registry: Registry = emptyRegistry()
@@ -67,7 +68,7 @@ export class ChoreIndex {
 
   /** Re-reads the note; listeners hear about it only when `put` reports a change. */
   onChanged(file: TFile): void {
-    this.apply(put(this.registry, file.path, file.basename, this.parse(file)))
+    this.record(file, this.parse(file))
   }
 
   onDeleted(file: TAbstractFile): void {
@@ -85,19 +86,24 @@ export class ChoreIndex {
 
   /**
    * Re-reads the note's current text, applies `fn`, and writes back only the keys that changed.
-   * Returns the chore before and after, or undefined when the note is gone or no longer a chore.
+   * Returns the chore before and after, or undefined when the note is gone or not a readable chore.
+   * A note left as it was sends no cache event, so the index takes what was read, in case the cache
+   * missed an edit.
    */
   async update(path: string, fn: (c: Chore) => Chore): Promise<Written | undefined> {
     const file = this.app.vault.getFileByPath(path)
     if (!file) return undefined
     let written: Written | undefined
+    let unwritten: { read: ParseResult | null } | undefined
     await this.app.vault.process(file, (text) => {
       const fm = parseFrontmatter(text)
-      const parsed = readChoreNote(file.path, file.basename, fm ?? undefined, this.folder)
-      if (!parsed?.ok) return text
-      written = { before: parsed.chore, after: fn(parsed.chore) }
-      return applyChoreEdits(text, written.before, written.after)
+      const read = readChoreNote(file.path, file.basename, fm ?? undefined, this.folder)
+      written = read?.ok ? { before: read.chore, after: fn(read.chore) } : undefined
+      const next = written ? applyChoreEdits(text, written.before, written.after) : text
+      unwritten = next === text ? { read } : undefined
+      return next
     })
+    if (unwritten) this.record(file, unwritten.read)
     return written
   }
 
@@ -122,7 +128,11 @@ export class ChoreIndex {
     const next = notePath(dir === '/' ? '' : dir, name)
     if (next === path) return path
     const fm = parseFrontmatter(await this.app.vault.read(file))
-    if (!readChoreNote(file.path, file.basename, fm ?? undefined, this.folder)?.ok) return null
+    const read = readChoreNote(file.path, file.basename, fm ?? undefined, this.folder)
+    if (!read?.ok) {
+      this.record(file, read)
+      return null
+    }
     if (this.taken(next, path)) return null
     await this.app.fileManager.renameFile(file, next)
     return next
@@ -140,6 +150,11 @@ export class ChoreIndex {
   private parse(file: TFile, folder = this.folder): ParseResult | null {
     const fm = this.app.metadataCache.getFileCache(file)?.frontmatter
     return readChoreNote(file.path, file.basename, fm, folder)
+  }
+
+  /** Puts the note in the index as read, or drops it when it is not a chore. */
+  private record(file: TFile, read: ParseResult | null): void {
+    this.apply(put(this.registry, file.path, file.basename, read))
   }
 
   private apply({ next, changed }: RegistryUpdate): void {

@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1
 
 ### Fixed
 
+- Ticking a chore already ticked on another device now shows it as done when Obsidian has missed the synced change. It used to say the chore was already done today, then put the row back as due. An action that finds the note is no longer a chore, or has an interval it can't read, now updates the list too.
+
 ### Removed
 
 ## [1.12.1] - 2026-12-22

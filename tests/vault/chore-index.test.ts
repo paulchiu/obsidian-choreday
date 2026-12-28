@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TFile, type App } from 'obsidian'
+import type { Chore } from '../../src/domain/chore'
 import { chore, d } from '../domain/helpers'
+import { createChoreActions, type ChoreActions } from '../../src/vault/chore-actions'
 import { ChoreIndex } from '../../src/vault/chore-index'
 
 type Note = TFile & {
@@ -224,5 +226,76 @@ describe('ChoreIndex.create with a rotation', () => {
     expect(createFile.mock.calls[0]?.[1]).toBe(
       ['---', 'type: chore', 'every: 1w', 'done: []', '---', ''].join('\n'),
     )
+  })
+})
+
+describe('ChoreIndex when the metadata cache missed an edit', () => {
+  const cached = { type: 'chore', every: '1w', done: ['2026-10-10'] }
+
+  /** A chore listed from `cached` while its note already reads `text`, and what listeners saw. */
+  function missedEdit(text: string) {
+    const stale: Note = Object.assign(note('Chores/Dishes.md', text), { frontmatter: cached })
+    const { index, files } = setup([stale])
+    index.rescan()
+    const listed = index.get(stale.path)!
+    const drawn: unknown[] = []
+    index.subscribe(() =>
+      drawn.push({
+        done: index.all().map((c) => c.done),
+        broken: index.problems().map((p) => p.name),
+      }),
+    )
+    const actions = createChoreActions(index, {
+      today: () => d('2026-10-17'),
+      historyLimit: () => 12,
+      earlyTicks: () => true,
+      holidays: () => [],
+    })
+    return { actions, listed, drawn, text: () => files.get(stale.path)?.text }
+  }
+
+  it('lists a chore as done once a tick finds its note already ticked', async () => {
+    const ticked = '---\ntype: chore\nevery: 1w\ndone: [2026-10-17, 2026-10-10]\n---\n'
+    const { actions, listed, drawn, text } = missedEdit(ticked)
+
+    const outcome = await actions.tick(listed)
+
+    expect(outcome).toEqual({ ok: true, label: 'Dishes was already done today' })
+    expect(drawn).toEqual([{ done: [[d('2026-10-17'), d('2026-10-10')]], broken: [] }])
+    expect(text()).toBe(ticked)
+  })
+
+  it('leaves a tick that writes to the cache event that follows', async () => {
+    const { actions, listed, drawn, text } = missedEdit(
+      '---\ntype: chore\nevery: 1w\ndone: [2026-10-10]\n---\n',
+    )
+
+    await actions.tick(listed)
+
+    expect(text()).toContain('2026-10-17')
+    expect(drawn).toEqual([])
+  })
+
+  describe.each([
+    ['tick', (a: ChoreActions, c: Chore) => a.tick(c)],
+    ['rename', (a: ChoreActions, c: Chore) => a.edit(c, { ...c, name: 'Plates' })],
+  ])('after a failed %s', (_action, act) => {
+    it.each([
+      [
+        'lists a note with an unreadable interval under Needs fixing',
+        'chore\nevery: nope',
+        ['Dishes'],
+      ],
+      ['drops a note that is no longer a chore', 'project\nevery: 1w', []],
+    ])('%s', async (_label, type, broken) => {
+      const fresh = `---\ntype: ${type}\n---\n`
+      const { actions, listed, drawn, text } = missedEdit(fresh)
+
+      const outcome = await act(actions, listed)
+
+      expect(outcome.ok).toBe(false)
+      expect(drawn).toEqual([{ done: [], broken }])
+      expect(text()).toBe(fresh)
+    })
   })
 })
